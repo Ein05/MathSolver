@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MathSolver — học Đại số tuyến tính cùng trợ giảng AI có nguồn tài liệu rõ ràng.">
+  <title>MathSolver · Hiểu toán từ bản chất</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="MathSolver - trang chủ"><span class="brand-mark">M</span>MathSolver</a>
+    <span class="status"><i></i> Trợ giảng đang sẵn sàng</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Đại số tuyến tính · Học từ bản chất</p>
+      <h1>Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em></h1>
+      <p class="intro">Đặt câu hỏi, nhận lời giải từng bước và kiểm tra lại kiến thức từ bộ tài liệu do giảng viên biên soạn.</p>
+      <form id="ask-form" class="ask-box">
+        <label for="question">Bạn đang vướng ở đâu?</label>
+        <textarea id="question" rows="3" maxlength="1000" placeholder="Ví dụ: Vì sao định thức bằng 0 thì ma trận không có nghịch đảo?" required></textarea>
+        <div class="ask-actions">
+          <span>Enter để hỏi · Shift + Enter để xuống dòng</span>
+          <button type="submit">Giải thích cho mình</button>
+        </div>
+      </form>
+      <div class="suggestions" aria-label="Câu hỏi gợi ý">
+        <button>Vector độc lập tuyến tính nghĩa là gì?</button>
+        <button>Giải thích phép khử Gauss bằng trực giác</button>
+        <button>Trị riêng được dùng để làm gì?</button>
+      </div>
+    </section>
+
+    <section id="answer-section" class="answer-section" hidden aria-live="polite">
+      <div class="answer-heading">
+        <div><p class="eyebrow">Lời giải có dẫn nguồn</p><h2 id="answer-question"></h2></div>
+        <button id="ask-another" class="quiet-button">Hỏi câu khác</button>
+      </div>
+      <article id="answer" class="answer-card"></article>
+      <aside><h3>Nguồn đã tham khảo</h3><div id="sources" class="source-list"></div></aside>
+    </section>
+
+    <section class="curriculum">
+      <div class="section-title"><p class="eyebrow">Lộ trình kiến thức</p><h2>Học theo từng module</h2></div>
+      <div class="module-grid">
+        <article class="module active"><span>Đang mở</span><div class="module-icon">↗</div><h3>Đại số tuyến tính</h3><p>Vector, ma trận, hệ tuyến tính, không gian vector, ánh xạ và trị riêng.</p><b>6 chuyên đề · Có tài liệu</b></article>
+        <article class="module muted"><span>Sắp ra mắt</span><div class="module-icon">∿</div><h3>Xác suất thống kê</h3><p>Nội dung đang được biên soạn.</p></article>
+        <article class="module muted"><span>Sắp ra mắt</span><div class="module-icon">△</div><h3>Tối ưu hóa</h3><p>Nội dung đang được biên soạn.</p></article>
+        <article class="module muted"><span>Sắp ra mắt</span><div class="module-icon">∫</div><h3>Giải tích</h3><p>Nội dung đang được biên soạn.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>MathSolver</span><p>Tài liệu có kiểm soát · Câu trả lời có nguồn · Học tập có định hướng</p></footer>
+</body>
+</html>
