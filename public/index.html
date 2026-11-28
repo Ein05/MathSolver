@@ -14,6 +14,24 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="MathSolver - trang chủ"><span class="brand-mark">M</span>MathSolver</a>
+    <nav class="module-nav" aria-label="Các module kiến thức">
+      <a class="module-tab active" href="#library" data-module="linear-algebra" aria-current="page">
+        <span class="module-tab-icon" aria-hidden="true">↗</span>
+        <span>Đại số tuyến tính<small>Đang mở</small></span>
+      </a>
+      <a class="module-tab" href="#library" data-module="probability">
+        <span class="module-tab-icon" aria-hidden="true">∿</span>
+        <span>Xác suất thống kê<small>Sắp ra mắt</small></span>
+      </a>
+      <a class="module-tab" href="#library" data-module="optimization">
+        <span class="module-tab-icon" aria-hidden="true">△</span>
+        <span>Tối ưu hóa<small>Sắp ra mắt</small></span>
+      </a>
+      <a class="module-tab" href="#library" data-module="calculus">
+        <span class="module-tab-icon" aria-hidden="true">∫</span>
+        <span>Giải tích<small>Sắp ra mắt</small></span>
+      </a>
+    </nav>
     <span class="status"><i></i> Trợ giảng đang sẵn sàng</span>
   </header>
 
@@ -37,6 +55,26 @@
       </div>
     </section>
 
+    <section id="library" class="library-section" hidden aria-live="polite">
+      <div class="library-heading">
+        <div>
+          <p class="eyebrow">Thư viện kiến thức</p>
+          <h2 id="library-title">Đại số tuyến tính</h2>
+          <p id="library-description" class="library-description"></p>
+        </div>
+        <button id="library-close" class="quiet-button" type="button">Đóng tài liệu</button>
+      </div>
+      <div id="library-layout" class="library-layout">
+        <nav id="document-list" class="document-list" aria-label="Danh sách tài liệu"></nav>
+        <article id="document-content" class="document-content" tabindex="-1"></article>
+      </div>
+      <div id="library-empty" class="library-empty" hidden>
+        <span aria-hidden="true">✦</span>
+        <h3>Tài liệu đang được biên soạn</h3>
+        <p>Module này chưa có bài đọc công khai. Bạn có thể quay lại Đại số tuyến tính để xem tài liệu hiện có.</p>
+      </div>
+    </section>
+
     <section id="answer-section" class="answer-section" hidden aria-live="polite">
       <div class="answer-heading">
         <div><p class="eyebrow">Lời giải có dẫn nguồn</p><h2 id="answer-question"></h2></div>
@@ -46,15 +84,6 @@
       <aside><h3>Nguồn đã tham khảo</h3><div id="sources" class="source-list"></div></aside>
     </section>
 
-    <section class="curriculum">
-      <div class="section-title"><p class="eyebrow">Lộ trình kiến thức</p><h2>Học theo từng module</h2></div>
-      <div class="module-grid">
-        <article class="module active"><span>Đang mở</span><div class="module-icon">↗</div><h3>Đại số tuyến tính</h3><p>Vector, ma trận, hệ tuyến tính, không gian vector, ánh xạ và trị riêng.</p><b>6 chuyên đề · Có tài liệu</b></article>
-        <article class="module muted"><span>Sắp ra mắt</span><div class="module-icon">∿</div><h3>Xác suất thống kê</h3><p>Nội dung đang được biên soạn.</p></article>
-        <article class="module muted"><span>Sắp ra mắt</span><div class="module-icon">△</div><h3>Tối ưu hóa</h3><p>Nội dung đang được biên soạn.</p></article>
-        <article class="module muted"><span>Sắp ra mắt</span><div class="module-icon">∫</div><h3>Giải tích</h3><p>Nội dung đang được biên soạn.</p></article>
-      </div>
-    </section>
   </main>
 
   <footer><span>MathSolver</span><p>Tài liệu có kiểm soát · Câu trả lời có nguồn · Học tập có định hướng</p></footer>

@@ -4,6 +4,84 @@ const answerSection = document.querySelector("#answer-section");
 const answerBox = document.querySelector("#answer");
 const sourceBox = document.querySelector("#sources");
 const submit = form.querySelector("button[type=submit]");
+const library = document.querySelector("#library");
+const libraryTitle = document.querySelector("#library-title");
+const libraryDescription = document.querySelector("#library-description");
+const libraryLayout = document.querySelector("#library-layout");
+const libraryEmpty = document.querySelector("#library-empty");
+const documentList = document.querySelector("#document-list");
+const documentContent = document.querySelector("#document-content");
+
+const modules = {
+  "linear-algebra": {
+    title: "Đại số tuyến tính",
+    description: "6 chuyên đề từ vector, ma trận đến trị riêng.",
+    path: "/knowledge/linear-algebra/",
+    documents: [
+      ["Vector và hình học", "vector.md"],
+      ["Ma trận", "matrix.md"],
+      ["Hệ phương trình tuyến tính", "linear-systems.md"],
+      ["Không gian vector", "vector-spaces.md"],
+      ["Ánh xạ tuyến tính", "linear-maps.md"],
+      ["Trị riêng và vector riêng", "eigenvalues.md"]
+    ]
+  },
+  probability: { title: "Xác suất thống kê", description: "Nội dung đang được biên soạn.", documents: [] },
+  optimization: { title: "Tối ưu hóa", description: "Nội dung đang được biên soạn.", documents: [] },
+  calculus: { title: "Giải tích", description: "Nội dung đang được biên soạn.", documents: [] }
+};
+
+document.querySelectorAll(".module-tab").forEach(tab => tab.addEventListener("click", () => openModule(tab.dataset.module)));
+
+document.querySelector("#library-close").addEventListener("click", () => {
+  library.hidden = true;
+  document.querySelector(".hero").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+function openModule(moduleId) {
+  const selected = modules[moduleId];
+  if (!selected) return;
+
+  library.hidden = false;
+  libraryTitle.textContent = selected.title;
+  libraryDescription.textContent = selected.description;
+  libraryLayout.hidden = selected.documents.length === 0;
+  libraryEmpty.hidden = selected.documents.length > 0;
+
+  document.querySelectorAll(".module-tab").forEach(tab => {
+    const active = tab.dataset.module === moduleId;
+    tab.classList.toggle("active", active);
+    if (active) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  });
+
+  documentList.innerHTML = "";
+  selected.documents.forEach(([title, file], index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = title;
+    button.addEventListener("click", () => loadDocument(selected, file, button));
+    documentList.append(button);
+    if (index === 0) loadDocument(selected, file, button);
+  });
+}
+
+async function loadDocument(module, file, button) {
+  documentList.querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
+  documentContent.className = "document-content loading";
+  documentContent.innerHTML = "";
+
+  try {
+    const response = await fetch(`${module.path}${file}`);
+    if (!response.ok) throw new Error("Không thể tải tài liệu này.");
+    documentContent.className = "document-content";
+    documentContent.innerHTML = renderMarkdown(await response.text());
+    window.MathJax?.typesetPromise?.([documentContent]);
+  } catch (error) {
+    documentContent.className = "document-content";
+    documentContent.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+  }
+}
 
 document.querySelectorAll(".suggestions button").forEach(button => button.addEventListener("click", () => {
   input.value = button.textContent;
@@ -52,6 +130,7 @@ form.addEventListener("submit", async event => {
 function renderMarkdown(markdown) {
   const safe = escapeHtml(markdown).replace(/\$\$([\s\S]+?)\$\$/g, (_, math) => `§§${btoa(unescape(encodeURIComponent(math)))}§§`);
   const html = safe
+    .replace(/^# (.+)$/gm, "<h1>$1</h1>")
     .replace(/^### (.+)$/gm, "<h3>$1</h3>")
     .replace(/^## (.+)$/gm, "<h2>$1</h2>")
     .replace(/^&gt; (.+)$/gm, "<blockquote>$1</blockquote>")
