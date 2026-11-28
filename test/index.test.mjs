@@ -13,18 +13,19 @@ const env = {
     }
   },
   AI: {
-    async run(_model, input) {
+    async run(model, input) {
+      if (model.includes("moondream")) return { answer: "Ảnh chứa bài toán ma trận và định thức bằng 0." };
       lastPrompt = input.messages[1].content;
       return { response: "Giải thích thử nghiệm có dẫn nguồn." };
     }
   }
 };
 
-function ask(question) {
+function ask(question, attachment) {
   return worker.fetch(new Request("https://mathsolver.test/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question })
+    body: JSON.stringify({ question, attachment })
   }), env);
 }
 
@@ -46,6 +47,32 @@ test("không gọi AI khi kho kiến thức không liên quan", async () => {
   const body = await (await ask("blockchain ethereum bitcoin")).json();
   assert.deepEqual(body.sources, []);
   assert.equal(lastPrompt, "");
+});
+
+test("chấp nhận tệp văn bản làm nội dung câu hỏi", async () => {
+  const response = await ask("", {
+    name: "de-bai.md",
+    type: "text/plain",
+    kind: "text",
+    content: "Cho ma trận vuông có định thức bằng 0. Giải thích vì sao ma trận không khả nghịch."
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.sources[0].title, "Ma trận");
+  assert.match(lastPrompt, /TỆP ĐÍNH KÈM/);
+});
+
+test("đọc ảnh trước khi truy xuất và giải thích", async () => {
+  const response = await ask("Giải thích bài trong ảnh", {
+    name: "de-bai.png",
+    type: "image/png",
+    kind: "image",
+    content: "data:image/png;base64,YWJj"
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.sources[0].title, "Ma trận");
+  assert.match(lastPrompt, /Ảnh chứa bài toán ma trận/);
 });
 
 test("vẫn trả tài liệu khi Workers AI hết hạn mức", async () => {

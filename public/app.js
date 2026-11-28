@@ -11,6 +11,14 @@ const libraryLayout = document.querySelector("#library-layout");
 const libraryEmpty = document.querySelector("#library-empty");
 const documentList = document.querySelector("#document-list");
 const documentContent = document.querySelector("#document-content");
+const fileInput = document.querySelector("#attachment-input");
+const attachmentPreview = document.querySelector("#attachment-preview");
+const attachmentThumbnail = document.querySelector("#attachment-thumbnail");
+const attachmentFileIcon = document.querySelector("#attachment-file-icon");
+const attachmentName = document.querySelector("#attachment-name");
+const attachmentMeta = document.querySelector("#attachment-meta");
+const attachmentError = document.querySelector("#attachment-error");
+let selectedAttachment = null;
 
 const modules = {
   "linear-algebra": {
@@ -83,6 +91,80 @@ async function loadDocument(module, file, button) {
   }
 }
 
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  clearAttachmentError();
+
+  try {
+    selectedAttachment = await prepareAttachment(file);
+    attachmentName.textContent = file.name;
+    attachmentMeta.textContent = `${formatFileSize(file.size)} · ${selectedAttachment.kind === "image" ? "Ảnh đề bài" : "Tài liệu văn bản"}`;
+    const isImage = selectedAttachment.kind === "image";
+    attachmentThumbnail.hidden = !isImage;
+    attachmentFileIcon.hidden = isImage;
+    if (isImage) attachmentThumbnail.src = selectedAttachment.content;
+    attachmentPreview.hidden = false;
+  } catch (error) {
+    clearAttachment();
+    showAttachmentError(error.message);
+  } finally {
+    fileInput.value = "";
+  }
+});
+
+document.querySelector("#attachment-remove").addEventListener("click", clearAttachment);
+
+async function prepareAttachment(file) {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const isImage = ["image/png", "image/jpeg", "image/webp"].includes(file.type);
+  const isText = file.type === "text/plain" || file.type === "text/markdown" || ["txt", "md"].includes(extension);
+
+  if (!isImage && !isText) throw new Error("Chỉ hỗ trợ PNG, JPG, WebP, TXT và Markdown.");
+  if (isImage && file.size > 5 * 1024 * 1024) throw new Error("Ảnh cần nhỏ hơn 5 MB.");
+  if (isText && file.size > 50 * 1024) throw new Error("Tệp văn bản cần nhỏ hơn 50 KB.");
+
+  return {
+    name: file.name.slice(0, 120),
+    type: isImage ? file.type : "text/plain",
+    kind: isImage ? "image" : "text",
+    content: await readFile(file, isImage ? "data-url" : "text")
+  };
+}
+
+function readFile(file, mode) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Không thể đọc tệp đã chọn."));
+    if (mode === "data-url") reader.readAsDataURL(file);
+    else reader.readAsText(file, "UTF-8");
+  });
+}
+
+function clearAttachment() {
+  selectedAttachment = null;
+  fileInput.value = "";
+  attachmentPreview.hidden = true;
+  attachmentThumbnail.hidden = true;
+  attachmentThumbnail.removeAttribute("src");
+  clearAttachmentError();
+}
+
+function showAttachmentError(message) {
+  attachmentError.textContent = message;
+  attachmentError.hidden = false;
+}
+
+function clearAttachmentError() {
+  attachmentError.textContent = "";
+  attachmentError.hidden = true;
+}
+
+function formatFileSize(bytes) {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 document.querySelectorAll(".suggestions button").forEach(button => button.addEventListener("click", () => {
   input.value = button.textContent;
   form.requestSubmit();
@@ -100,18 +182,32 @@ document.querySelector("#ask-another").addEventListener("click", () => {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const question = input.value.trim();
-  if (!question) return;
-  document.querySelector("#answer-question").textContent = question;
+  if (!question && !selectedAttachment) {
+    showAttachmentError("Hãy nhập câu hỏi hoặc đính kèm một tệp đề bài.");
+    input.focus();
+    return;
+  }
+  if (question && question.length < 3) {
+    showAttachmentError("Câu hỏi cần ít nhất 3 ký tự.");
+    input.focus();
+    return;
+  }
+  clearAttachmentError();
+  document.querySelector("#answer-question").textContent = question || `Bài toán trong ${selectedAttachment.name}`;
   answerSection.hidden = false;
   answerBox.className = "answer-card loading";
   answerBox.innerHTML = "";
   sourceBox.innerHTML = "";
   submit.disabled = true;
-  submit.textContent = "Đang tìm tài liệu…";
+  submit.textContent = selectedAttachment ? "Đang đọc tệp…" : "Đang tìm tài liệu…";
   answerSection.scrollIntoView({ behavior: "smooth", block: "start" });
 
   try {
-    const response = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, attachment: selectedAttachment })
+    });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Có lỗi xảy ra.");
     answerBox.className = "answer-card";
