@@ -1,6 +1,6 @@
 # MathSolver
 
-Trợ giảng Đại số tuyến tính dùng RAG: truy xuất đúng phần tài liệu Markdown trước, sau đó yêu cầu Workers AI giải thích dựa trên phần đã truy xuất.
+Trợ giảng toán học theo bốn lĩnh vực dùng RAG: truy xuất đúng phần tài liệu Markdown trước, sau đó yêu cầu Workers AI giải thích dựa trên phần đã truy xuất.
 
 ## Kiến trúc
 

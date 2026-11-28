@@ -37,7 +37,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
     const sources = retrieve(question, chunks).slice(0, 4);
     if (!sources.length)
       return json({
-        answer: "Mình chưa tìm thấy phần kiến thức phù hợp trong tài liệu Đại số tuyến tính. Hãy thử nêu rõ khái niệm, ví dụ: “vì sao định thức bằng 0 thì ma trận không khả nghịch?”",
+        answer: "Mình chưa tìm thấy phần kiến thức phù hợp trong tài liệu hiện có. Hãy thử nêu rõ khái niệm hoặc chọn lĩnh vực cần hỏi.",
         sources: []
       });
 
@@ -49,7 +49,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
       messages: [
         {
           role: "system",
-          content: "Bạn là gia sư Đại số tuyến tính. Chỉ dùng NGỮ CẢNH được cung cấp. Giải thích bằng tiếng Việt, ưu tiên trực giác trước công thức; dẫn dắt từng bước; có ví dụ ngắn và một câu tự kiểm tra. Không bịa kiến thức ngoài tài liệu. Nếu ngữ cảnh thiếu, nói rõ phần còn thiếu. Dùng Markdown và LaTeX dạng $...$ hoặc $$...$$. Không đưa đáp số đơn độc."
+          content: "Bạn là gia sư toán học. Chỉ dùng NGỮ CẢNH được cung cấp. Giải thích bằng tiếng Việt, ưu tiên trực giác trước công thức; dẫn dắt từng bước; có ví dụ ngắn và một câu tự kiểm tra. Không bịa kiến thức ngoài tài liệu. Nếu ngữ cảnh thiếu, nói rõ phần còn thiếu. Dùng Markdown và LaTeX dạng $...$ hoặc $$...$$. Không đưa đáp số đơn độc."
         },
         { role: "user", content: `NGỮ CẢNH:\n${context}\n\nCÂU HỎI: ${question}` }
       ],
