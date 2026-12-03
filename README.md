@@ -1,6 +1,6 @@
 # MathSolver
 
-Trợ giảng toán học theo bốn lĩnh vực dùng RAG: truy xuất đúng phần tài liệu Markdown trước, sau đó yêu cầu Workers AI giải thích dựa trên phần đã truy xuất.
+Trợ giảng toán học theo các lĩnh vực dùng RAG: truy xuất đúng phần tài liệu Markdown trước, sau đó yêu cầu Workers AI giải thích dựa trên phần đã truy xuất.
 
 ## Kiến trúc
 
@@ -8,11 +8,11 @@ Trợ giảng toán học theo bốn lĩnh vực dùng RAG: truy xuất đúng p
 Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI → streaming lời giải + nguồn
 ```
 
-- `public/knowledge/`: tài liệu nguồn của bốn lĩnh vực.
+- `public/knowledge/`: tài liệu nguồn theo từng môn học.
 - `src/index.ts`: API, truy xuất và prompt gia sư.
 - `public/`: giao diện tĩnh.
 - `public/stream.js`: bộ đọc SSE dùng chung cho trình duyệt và Worker.
-- Mỗi lĩnh vực gồm 6 chuyên đề có thể đọc trực tiếp và được dùng làm ngữ cảnh cho AI.
+- Tài liệu được tổ chức theo môn học, có thể đọc trực tiếp và dùng làm ngữ cảnh cho AI.
 
 ## Hội thoại và phản hồi nhanh
 

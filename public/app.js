@@ -91,7 +91,7 @@ function renderRoute() {
 const modules = {
   "linear-algebra": {
     title: "Đại số tuyến tính",
-    description: "6 chuyên đề từ vector, ma trận đến trị riêng.",
+    description: "Khám phá vector, ma trận và các phép biến đổi tuyến tính.",
     path: "/knowledge/linear-algebra/",
     documents: [
       ["Vector và hình học", "vector.md"],
@@ -104,7 +104,7 @@ const modules = {
   },
   probability: {
     title: "Xác suất thống kê",
-    description: "6 chuyên đề từ xác suất cơ bản đến suy luận thống kê.",
+    description: "Từ xác suất cơ bản đến các phương pháp suy luận thống kê.",
     path: "/knowledge/probability/",
     documents: [
       ["Xác suất cơ bản", "probability-basics.md"],
@@ -117,7 +117,7 @@ const modules = {
   },
   optimization: {
     title: "Tối ưu hóa",
-    description: "6 chuyên đề từ mô hình tối ưu đến các phương pháp gradient.",
+    description: "Tìm hiểu mô hình tối ưu và các phương pháp tìm nghiệm.",
     path: "/knowledge/optimization/",
     documents: [
       ["Nhập môn tối ưu hóa", "optimization-foundations.md"],
@@ -130,7 +130,7 @@ const modules = {
   },
   calculus: {
     title: "Giải tích",
-    description: "6 chuyên đề từ giới hạn, đạo hàm đến tích phân và chuỗi.",
+    description: "Khám phá giới hạn, đạo hàm, tích phân và sự hội tụ.",
     path: "/knowledge/calculus/",
     documents: [
       ["Hàm số, giới hạn và liên tục", "limits-continuity.md"],
