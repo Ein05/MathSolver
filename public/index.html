@@ -2,18 +2,17 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="description" content="MathSolver — học Đại số tuyến tính, Xác suất thống kê, Tối ưu hóa và Giải tích cùng trợ giảng AI có nguồn.">
   <title>MathSolver · Hiểu toán từ bản chất</title>
   <meta name="theme-color" content="#142347">
   <link rel="icon" href="/favicon.svg?v=20261203-6" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261203-6">
+  <link rel="stylesheet" href="/style.css?v=20261203-7">
   <script>
-    window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
+    window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="/app.js?v=20261203-5"></script>
+  <script type="module" src="/app.js?v=20261203-7"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
@@ -46,14 +45,33 @@
   <div class="app-view">
   <main>
     <section id="home" class="hero">
-      <div class="hero-symbol" aria-hidden="true"><img src="/favicon.svg?v=20261203-6" width="48" height="48" alt=""></div>
-      <p id="hero-eyebrow" class="eyebrow">Một góc nhỏ để hiểu toán</p>
-      <h1 id="hero-title">Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em></h1>
-      <p id="hero-description" class="intro">Từ một câu hỏi nhỏ đến một khái niệm khó.<br>Cùng tìm cách hiểu, từng bước một.</p>
+      <div class="hero-header">
+        <div class="hero-symbol" aria-hidden="true"><img src="/favicon.svg?v=20261203-6" width="48" height="48" alt=""></div>
+        <div>
+          <p id="hero-eyebrow" class="eyebrow">Một góc nhỏ để hiểu toán</p>
+          <h1 id="hero-title">Đừng chỉ tìm đáp án. <em>Hãy hiểu vì sao.</em></h1>
+          <p id="hero-description" class="intro">Cùng tìm cách hiểu, từng bước một.</p>
+        </div>
+      </div>
+      <div id="ai-solver" class="chat-panel" aria-label="Hội thoại với MathSolver">
+        <div class="chat-toolbar">
+          <div><strong>MathSolver</strong><span id="chat-status" role="status">Sẵn sàng cùng bạn học toán</span></div>
+          <button id="new-chat" class="quiet-button" type="button">Chat mới</button>
+        </div>
+        <div id="chat-messages" class="chat-messages" role="log" aria-label="Tin nhắn" aria-live="polite" aria-relevant="additions" tabindex="0">
+          <div id="chat-empty" class="chat-empty">
+            <h2>Bạn đang vướng ở đâu?</h2>
+            <p>Nhập câu hỏi hoặc đính kèm đề bài.<br>Mình sẽ cùng bạn gỡ từng bước.</p>
+            <div class="suggestions" aria-label="Câu hỏi gợi ý">
+              <button type="button">Vector độc lập tuyến tính nghĩa là gì?</button>
+              <button type="button">Giải thích phép khử Gauss bằng trực giác</button>
+              <button type="button">Trị riêng được dùng để làm gì?</button>
+            </div>
+          </div>
+        </div>
       <form id="ask-form" class="ask-box">
-        <span id="ai-solver" class="scroll-target" aria-hidden="true"></span>
-        <label for="question">Bạn đang vướng ở đâu?</label>
-        <textarea id="question" rows="4" maxlength="1000" placeholder="Ví dụ: Vì sao định thức bằng 0 thì ma trận không có nghịch đảo?"></textarea>
+        <label class="visually-hidden" for="question">Nhập tin nhắn</label>
+        <textarea id="question" rows="2" maxlength="1000" placeholder="Nhập câu hỏi… (Shift + Enter để xuống dòng)"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden>
           <img id="attachment-thumbnail" alt="Ảnh đính kèm xem trước" hidden>
           <span id="attachment-file-icon" class="attachment-file-icon" aria-hidden="true">TXT</span>
@@ -69,19 +87,9 @@
             <input id="attachment-input" type="file" accept="image/png,image/jpeg,image/webp,text/plain,text/markdown,.md">
             <small>PNG, JPG, WebP, TXT hoặc MD</small>
           </div>
-          <button type="submit">Giải thích cho mình</button>
+          <button type="submit">Gửi tin nhắn</button>
         </div>
       </form>
-      <div class="suggestions" aria-label="Câu hỏi gợi ý">
-        <span>Thử hỏi</span>
-        <button type="button">Vector độc lập tuyến tính nghĩa là gì?</button>
-        <button type="button">Giải thích phép khử Gauss bằng trực giác</button>
-        <button type="button">Trị riêng được dùng để làm gì?</button>
-      </div>
-      <div class="learning-notes" aria-label="Cách học với MathSolver">
-        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Giải thích từng bước</span>
-        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3Zm7 0v5h6M8 12h8m-8 4h5"/></svg>Tài liệu có nguồn</span>
-        <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Học theo nhịp của bạn</span>
       </div>
     </section>
 
@@ -132,15 +140,6 @@
         <p>Module này chưa có bài đọc công khai. Bạn có thể chọn một lĩnh vực khác để xem tài liệu hiện có.</p>
       </div>
     </section>
-    </section>
-
-    <section id="answer-section" class="answer-section" hidden aria-live="polite">
-      <div class="answer-heading">
-        <div><p class="eyebrow">Lời giải có dẫn nguồn</p><h2 id="answer-question"></h2></div>
-        <button id="ask-another" class="quiet-button">Hỏi câu khác</button>
-      </div>
-      <article id="answer" class="answer-card"></article>
-      <aside><h3>Nguồn đã tham khảo</h3><div id="sources" class="source-list"></div></aside>
     </section>
 
   </main>

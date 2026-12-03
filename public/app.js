@@ -1,10 +1,12 @@
+import { readEvents } from "./stream.js?v=20261203-7";
+
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
 const hero = document.querySelector("#home");
 const subjectsView = document.querySelector("#subjects");
-const answerSection = document.querySelector("#answer-section");
-const answerBox = document.querySelector("#answer");
-const sourceBox = document.querySelector("#sources");
+const chatMessages = document.querySelector("#chat-messages");
+const chatEmpty = document.querySelector("#chat-empty");
+const chatStatus = document.querySelector("#chat-status");
 const submit = form.querySelector("button[type=submit]");
 const library = document.querySelector("#library");
 const libraryTitle = document.querySelector("#library-title");
@@ -23,6 +25,10 @@ const attachmentError = document.querySelector("#attachment-error");
 const primaryLinks = [...document.querySelectorAll(".primary-link")];
 let selectedAttachment = null;
 let documentLoadId = 0;
+let activeRequest;
+let followLatest = true;
+let mathReady;
+const history = [];
 
 function setActiveNavigation(section) {
   primaryLinks.forEach(link => {
@@ -36,7 +42,6 @@ function setActiveNavigation(section) {
 function showHomeView() {
   subjectsView.hidden = true;
   library.hidden = true;
-  answerSection.hidden = true;
   hero.hidden = false;
   updateHero("home");
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -44,7 +49,6 @@ function showHomeView() {
 
 function showSubjectsView() {
   hero.hidden = true;
-  answerSection.hidden = true;
   subjectsView.hidden = false;
   document.body.dataset.view = "subjects";
   const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
@@ -55,13 +59,10 @@ function showSubjectsView() {
 function showSolverView() {
   subjectsView.hidden = true;
   library.hidden = true;
-  answerSection.hidden = true;
   hero.hidden = false;
   updateHero("solver");
-  form.scrollIntoView({ behavior: "smooth", block: "center" });
-  window.setTimeout(() => {
-    if (!hero.hidden && document.body.dataset.view === "solver") input.focus({ preventScroll: true });
-  }, 450);
+  window.scrollTo({ top: 0, behavior: "instant" });
+  input.focus({ preventScroll: true });
 }
 
 function updateHero(view) {
@@ -69,11 +70,11 @@ function updateHero(view) {
   const solver = view === "solver";
   document.querySelector("#hero-eyebrow").textContent = solver ? "Cùng gỡ một bài toán" : "Một góc nhỏ để hiểu toán";
   document.querySelector("#hero-title").innerHTML = solver
-    ? "Bạn đưa đề bài.<br><em>Mình cùng tìm cách giải.</em>"
-    : "Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em>";
+    ? "Bạn đưa đề bài. <em>Mình cùng tìm cách giải.</em>"
+    : "Đừng chỉ tìm đáp án. <em>Hãy hiểu vì sao.</em>";
   document.querySelector("#hero-description").textContent = solver
-    ? "Nhập câu hỏi hoặc gửi ảnh đề bài để nhận hướng dẫn từng bước, kèm tài liệu tham khảo."
-    : "Từ một câu hỏi nhỏ đến một khái niệm khó. Cùng tìm cách hiểu, từng bước một.";
+    ? "Hỏi tiếp trong cùng cuộc trò chuyện, với lời giải có nguồn."
+    : "Cùng tìm cách hiểu, từng bước một.";
 }
 
 const modules = {
@@ -207,7 +208,7 @@ async function loadDocument(module, file, button) {
     if (loadId !== documentLoadId) return;
     documentContent.className = "document-content";
     documentContent.innerHTML = renderMarkdown(markdown);
-    window.MathJax?.typesetPromise?.([documentContent]);
+    void typesetMath(documentContent);
   } catch (error) {
     if (loadId !== documentLoadId) return;
     documentContent.className = "document-content";
@@ -297,23 +298,86 @@ function formatFileSize(bytes) {
 }
 
 document.querySelectorAll(".suggestions button").forEach(button => button.addEventListener("click", () => {
+  if (activeRequest) return;
   input.value = button.textContent;
   form.requestSubmit();
 }));
 
 input.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); }
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (!activeRequest) form.requestSubmit();
+  }
 });
 
-document.querySelector("#ask-another").addEventListener("click", () => {
-  setActiveNavigation("solver");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  input.focus();
+chatMessages.addEventListener("scroll", () => {
+  followLatest = chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 64;
 });
+
+document.querySelector("#new-chat").addEventListener("click", () => {
+  activeRequest?.abort();
+  activeRequest = undefined;
+  history.length = 0;
+  chatMessages.replaceChildren(chatEmpty);
+  chatEmpty.hidden = false;
+  followLatest = true;
+  input.value = "";
+  clearAttachment();
+  setBusy(false);
+  chatStatus.textContent = "Sẵn sàng cùng bạn học toán";
+  input.focus({ preventScroll: true });
+});
+
+function scrollChat() {
+  if (followLatest) chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function setBusy(busy) {
+  submit.textContent = busy ? "Dừng" : "Gửi tin nhắn";
+  submit.classList.toggle("is-stop", busy);
+  submit.setAttribute("aria-label", busy ? "Dừng phản hồi" : "Gửi tin nhắn");
+  fileInput.disabled = busy;
+  document.querySelector("#attachment-label").setAttribute("aria-disabled", String(busy));
+  document.querySelectorAll(".suggestions button").forEach(button => { button.disabled = busy; });
+}
+
+function addMessage(role, text) {
+  const message = document.createElement("section");
+  message.className = `chat-message message-${role}`;
+  const label = document.createElement("strong");
+  label.className = "message-label";
+  label.textContent = role === "user" ? "Bạn" : "MathSolver";
+  const content = document.createElement("div");
+  content.className = role === "user" ? "message-content" : "message-content answer-card";
+  content.textContent = text;
+  message.append(label, content);
+  const sources = document.createElement("div");
+  sources.className = "source-list";
+  const note = document.createElement("p");
+  note.className = "message-note";
+  note.hidden = true;
+  if (role === "assistant") message.append(sources, note);
+  chatMessages.append(message);
+  scrollChat();
+  return { message, content, sources, note };
+}
+
+function showSources(container, sources = []) {
+  container.replaceChildren();
+  for (const source of sources) {
+    if (typeof source.url !== "string" || !source.url.startsWith("/knowledge/")) continue;
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    link.textContent = `${source.title} · ${source.section}`;
+    container.append(link);
+  }
+}
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  setActiveNavigation("solver");
+  if (activeRequest) { activeRequest.abort(); return; }
   const question = input.value.trim();
   if (!question && !selectedAttachment) {
     showAttachmentError("Hãy nhập câu hỏi hoặc đính kèm một tệp đề bài.");
@@ -326,35 +390,118 @@ form.addEventListener("submit", async event => {
     return;
   }
   clearAttachmentError();
-  document.querySelector("#answer-question").textContent = question || `Bài toán trong ${selectedAttachment.name}`;
-  answerSection.hidden = false;
-  answerBox.className = "answer-card loading";
-  answerBox.innerHTML = "";
-  sourceBox.innerHTML = "";
-  submit.disabled = true;
-  submit.textContent = selectedAttachment ? "Đang đọc tệp…" : "Đang tìm tài liệu…";
-  answerSection.scrollIntoView({ behavior: "smooth", block: "start" });
-
+  const attachment = selectedAttachment;
+  const displayQuestion = [question, attachment ? `Tệp: ${attachment.name}` : ""].filter(Boolean).join("\n");
+  const previousMessages = history.slice(-6).map(message => ({ ...message, content: message.content.slice(0, 1800) }));
+  const controller = new AbortController();
+  activeRequest = controller;
+  chatEmpty.hidden = true;
+  followLatest = true;
+  addMessage("user", displayQuestion);
+  const reply = addMessage("assistant", "Đang chuẩn bị lời giải…");
+  reply.content.setAttribute("aria-busy", "true");
+  reply.message.classList.add("is-pending");
+  input.value = "";
+  clearAttachment();
+  setBusy(true);
+  chatStatus.textContent = attachment?.kind === "image" ? "Đang đọc ảnh đề bài…" : "Đang tìm tài liệu…";
+  let answer = "";
+  let completed = false;
+  let finalResult;
+  let paintTimer;
+  const paint = () => {
+    paintTimer = undefined;
+    reply.message.classList.remove("is-pending");
+    reply.content.classList.add("is-streaming");
+    reply.content.textContent = answer;
+    scrollChat();
+  };
   try {
     const response = await fetch("/api/ask", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, attachment: selectedAttachment })
+      headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+      body: JSON.stringify({ question, attachment, history: previousMessages }),
+      signal: controller.signal
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Có lỗi xảy ra.");
-    answerBox.className = "answer-card";
-    answerBox.innerHTML = renderMarkdown(data.answer);
-    sourceBox.innerHTML = data.sources.map(source => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noreferrer">${escapeHtml(source.title)} · ${escapeHtml(source.section)}</a>`).join("") || "<span>Chưa có nguồn phù hợp.</span>";
-    window.MathJax?.typesetPromise?.([answerBox]);
+    if (!response.ok) {
+      const data = await response.json();
+      throw new Error(data.error || "Không thể tạo lời giải lúc này.");
+    }
+    if (response.headers.get("Content-Type")?.includes("text/event-stream")) {
+      if (!response.body) throw new Error("Không nhận được phản hồi.");
+      for await (const event of readEvents(response.body, controller.signal)) {
+        const data = JSON.parse(event.data);
+        if (event.event === "error") throw new Error(data.error || "Kết nối bị gián đoạn.");
+        if (event.event === "status") {
+          chatStatus.textContent = data.text;
+          if (!answer) reply.content.textContent = data.text;
+        }
+        if (event.event === "sources") showSources(reply.sources, data);
+        if (event.event === "delta") {
+          answer += data.text;
+          chatStatus.textContent = "Đang trả lời…";
+          if (!paintTimer) paintTimer = window.setTimeout(paint, 50);
+        }
+        if (event.event === "done") { finalResult = data; completed = true; break; }
+      }
+      if (!completed) throw new Error("Kết nối bị gián đoạn trước khi hoàn tất lời giải.");
+    } else {
+      finalResult = await response.json();
+      completed = true;
+    }
+    controller.signal.throwIfAborted();
+    answer = finalResult.answer || answer;
+    showSources(reply.sources, finalResult.sources);
+    if (finalResult.interrupted) {
+      reply.note.textContent = "Phản hồi chưa hoàn tất do kết nối AI bị gián đoạn. Bạn có thể gửi lại câu hỏi.";
+      reply.note.hidden = false;
+    } else if (!finalResult.limited) {
+      const userContent = attachment?.kind === "text" ? `${question}\n${attachment.content.slice(0, 1800)}` : displayQuestion;
+      history.push({ role: "user", content: userContent }, { role: "assistant", content: answer });
+      if (history.length > 6) history.splice(0, history.length - 6);
+    }
+    if (activeRequest === controller) chatStatus.textContent = finalResult.interrupted ? "Phản hồi bị gián đoạn" : "Đã trả lời · Bạn có thể hỏi tiếp";
   } catch (error) {
-    answerBox.className = "answer-card";
-    answerBox.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+    const stopped = controller.signal.aborted;
+    reply.note.textContent = stopped ? "Đã dừng phản hồi."
+      : error instanceof SyntaxError ? "Phản hồi chưa hợp lệ. Hãy thử gửi lại câu hỏi."
+      : error instanceof TypeError ? "Không thể kết nối lúc này. Hãy kiểm tra mạng và thử gửi lại."
+      : error.message;
+    reply.note.hidden = false;
+    if (!answer) answer = stopped ? "Bạn có thể gửi một câu hỏi khác khi sẵn sàng." : "Chưa thể nhận lời giải. Hãy thử gửi lại câu hỏi.";
+    if (activeRequest === controller) chatStatus.textContent = stopped ? "Đã dừng" : "Chưa thể trả lời";
   } finally {
-    submit.disabled = false;
-    submit.textContent = "Giải thích cho mình";
+    window.clearTimeout(paintTimer);
+    reply.message.classList.remove("is-pending");
+    reply.content.classList.remove("is-streaming");
+    reply.content.innerHTML = renderMarkdown(answer);
+    reply.content.setAttribute("aria-busy", "false");
+    scrollChat();
+    void typesetMath(reply.content).then(scrollChat);
+    if (activeRequest === controller) { activeRequest = undefined; setBusy(false); }
   }
 });
+
+async function typesetMath(element) {
+  if (!/[\$]|\\\(|\\\[/.test(element.textContent)) return;
+  try {
+    if (!window.MathJax?.typesetPromise) {
+      mathReady ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js";
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => { script.remove(); mathReady = undefined; reject(new Error("Math renderer unavailable")); };
+        document.head.append(script);
+      });
+      await mathReady;
+    }
+    await window.MathJax?.startup?.promise;
+    if (element.isConnected) await window.MathJax?.typesetPromise?.([element]);
+  } catch {
+    // A failed CDN request must not prevent reading or sending messages.
+  }
+}
 
 function renderMarkdown(markdown) {
   const safe = escapeHtml(markdown).replace(/\$\$([\s\S]+?)\$\$/g, (_, math) => `§§${btoa(unescape(encodeURIComponent(math)))}§§`);

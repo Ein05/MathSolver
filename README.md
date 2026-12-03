@@ -5,13 +5,22 @@ Trợ giảng toán học theo bốn lĩnh vực dùng RAG: truy xuất đúng p
 ## Kiến trúc
 
 ```text
-Câu hỏi → truy xuất Markdown → 4 đoạn phù hợp nhất → Workers AI → lời giải + nguồn
+Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI → streaming lời giải + nguồn
 ```
 
 - `public/knowledge/`: tài liệu nguồn của bốn lĩnh vực.
 - `src/index.ts`: API, truy xuất và prompt gia sư.
 - `public/`: giao diện tĩnh.
+- `public/stream.js`: bộ đọc SSE dùng chung cho trình duyệt và Worker.
 - Mỗi lĩnh vực gồm 6 chuyên đề có thể đọc trực tiếp và được dùng làm ngữ cảnh cho AI.
+
+## Hội thoại và phản hồi nhanh
+
+- Câu hỏi, lời giải và nguồn nằm trong một khung chat; chỉ vùng tin nhắn cuộn, ô nhập luôn ở đáy.
+- Trình duyệt gửi `Accept: text/event-stream` đến `POST /api/ask` để nhận các sự kiện `status`, `sources`, `delta`, `done` hoặc `error`. Client cũ vẫn nhận JSON khi không yêu cầu SSE.
+- Sáu tin nhắn gần nhất được gửi làm ngữ cảnh. Lịch sử chỉ giữ trong bộ nhớ của trang; nút **Chat mới** xóa lịch sử và dừng phản hồi đang chạy.
+- Worker chuẩn hóa tài liệu một lần, đọc ảnh song song với tải kho kiến thức và lưu tối đa 32 câu trả lời thành công trong bộ nhớ. Tệp đính kèm và hội thoại có lịch sử không dùng bộ đệm câu trả lời.
+- Markdown và công thức được xử lý sau khi nhận đủ phản hồi; MathJax chỉ tải khi thực sự có công thức. Tốc độ sinh nội dung thực tế vẫn phụ thuộc Workers AI và mạng.
 
 ## Chạy local
 
