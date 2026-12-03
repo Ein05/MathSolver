@@ -42,6 +42,21 @@ test("truy xuất đúng tài liệu ma trận trước khi gọi AI", async () 
   assert.match(lastPrompt, /CÂU HỎI/);
 });
 
+test("truy xuất được tài liệu của ba module mới", async () => {
+  const cases = [
+    ["Giá trị p trong kiểm định giả thuyết có ý nghĩa gì?", "Suy luận thống kê"],
+    ["Gradient descent cập nhật nghiệm và chọn tốc độ học thế nào?", "Các phương pháp gradient"],
+    ["Quy tắc dây chuyền khi tính đạo hàm được dùng ra sao?", "Đạo hàm"]
+  ];
+
+  for (const [question, expectedTitle] of cases) {
+    const response = await ask(question);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.sources[0].title, expectedTitle);
+  }
+});
+
 test("không gọi AI khi kho kiến thức không liên quan", async () => {
   lastPrompt = "";
   const body = await (await ask("blockchain ethereum bitcoin")).json();

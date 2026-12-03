@@ -8,10 +8,10 @@ Trợ giảng toán học theo bốn lĩnh vực dùng RAG: truy xuất đúng p
 Câu hỏi → truy xuất Markdown → 4 đoạn phù hợp nhất → Workers AI → lời giải + nguồn
 ```
 
-- `public/knowledge/linear-algebra/`: tài liệu nguồn.
+- `public/knowledge/`: tài liệu nguồn của bốn lĩnh vực.
 - `src/index.ts`: API, truy xuất và prompt gia sư.
 - `public/`: giao diện tĩnh.
-- Xác suất thống kê, Tối ưu hóa và Giải tích được chủ động để trống.
+- Mỗi lĩnh vực gồm 6 chuyên đề có thể đọc trực tiếp và được dùng làm ngữ cảnh cho AI.
 
 ## Chạy local
 
@@ -33,6 +33,7 @@ Không cần API key trong mã nguồn. Binding `AI` và static assets đã đư
 
 ## Thêm tài liệu
 
-1. Viết file Markdown theo các mục `##` trong `public/knowledge/linear-algebra/`.
-2. Thêm tên file vào mảng `documents` trong `src/index.ts`.
-3. Deploy lại. Mỗi mục `##` tự động trở thành một đoạn để truy xuất.
+1. Viết file Markdown theo các mục `##` trong thư mục lĩnh vực tương ứng ở `public/knowledge/`.
+2. Thêm module, tên hiển thị và tên file vào mảng `documents` trong `src/index.ts`.
+3. Thêm tài liệu vào module tương ứng trong `public/app.js` để xuất hiện ở thư viện.
+4. Deploy lại. Mỗi mục `##` tự động trở thành một đoạn để truy xuất.

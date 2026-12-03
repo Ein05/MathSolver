@@ -44,9 +44,45 @@ const modules = {
       ["Trị riêng và vector riêng", "eigenvalues.md"]
     ]
   },
-  probability: { title: "Xác suất thống kê", description: "Nội dung đang được biên soạn.", documents: [] },
-  optimization: { title: "Tối ưu hóa", description: "Nội dung đang được biên soạn.", documents: [] },
-  calculus: { title: "Giải tích", description: "Nội dung đang được biên soạn.", documents: [] }
+  probability: {
+    title: "Xác suất thống kê",
+    description: "6 chuyên đề từ xác suất cơ bản đến suy luận thống kê.",
+    path: "/knowledge/probability/",
+    documents: [
+      ["Xác suất cơ bản", "probability-basics.md"],
+      ["Biến ngẫu nhiên", "random-variables.md"],
+      ["Kỳ vọng và phương sai", "expectation-variance.md"],
+      ["Các phân phối thường gặp", "distributions.md"],
+      ["Thống kê mô tả", "descriptive-statistics.md"],
+      ["Suy luận thống kê", "statistical-inference.md"]
+    ]
+  },
+  optimization: {
+    title: "Tối ưu hóa",
+    description: "6 chuyên đề từ mô hình tối ưu đến các phương pháp gradient.",
+    path: "/knowledge/optimization/",
+    documents: [
+      ["Nhập môn tối ưu hóa", "optimization-foundations.md"],
+      ["Tối ưu một biến", "one-variable.md"],
+      ["Tối ưu nhiều biến", "multivariable.md"],
+      ["Tối ưu có ràng buộc", "constrained.md"],
+      ["Quy hoạch tuyến tính", "linear-programming.md"],
+      ["Các phương pháp gradient", "gradient-methods.md"]
+    ]
+  },
+  calculus: {
+    title: "Giải tích",
+    description: "6 chuyên đề từ giới hạn, đạo hàm đến tích phân và chuỗi.",
+    path: "/knowledge/calculus/",
+    documents: [
+      ["Hàm số, giới hạn và liên tục", "limits-continuity.md"],
+      ["Đạo hàm", "derivatives.md"],
+      ["Ứng dụng của đạo hàm", "derivative-applications.md"],
+      ["Nguyên hàm và tích phân", "integrals.md"],
+      ["Ứng dụng của tích phân", "integral-applications.md"],
+      ["Dãy số và chuỗi", "sequences-series.md"]
+    ]
+  }
 };
 
 document.querySelectorAll(".module-tab").forEach(tab => tab.addEventListener("click", () => {

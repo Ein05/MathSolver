@@ -9,12 +9,30 @@ type Attachment = { name: string; type: string; kind: "image" | "text"; content:
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/moondream/moondream3.1-9B-A2B";
 const documents = [
-  ["Vector và hình học", "vector.md"],
-  ["Ma trận", "matrix.md"],
-  ["Hệ phương trình tuyến tính", "linear-systems.md"],
-  ["Không gian vector", "vector-spaces.md"],
-  ["Ánh xạ tuyến tính", "linear-maps.md"],
-  ["Trị riêng và vector riêng", "eigenvalues.md"]
+  ["linear-algebra", "Vector và hình học", "vector.md"],
+  ["linear-algebra", "Ma trận", "matrix.md"],
+  ["linear-algebra", "Hệ phương trình tuyến tính", "linear-systems.md"],
+  ["linear-algebra", "Không gian vector", "vector-spaces.md"],
+  ["linear-algebra", "Ánh xạ tuyến tính", "linear-maps.md"],
+  ["linear-algebra", "Trị riêng và vector riêng", "eigenvalues.md"],
+  ["probability", "Xác suất cơ bản", "probability-basics.md"],
+  ["probability", "Biến ngẫu nhiên", "random-variables.md"],
+  ["probability", "Kỳ vọng và phương sai", "expectation-variance.md"],
+  ["probability", "Các phân phối thường gặp", "distributions.md"],
+  ["probability", "Thống kê mô tả", "descriptive-statistics.md"],
+  ["probability", "Suy luận thống kê", "statistical-inference.md"],
+  ["optimization", "Nhập môn tối ưu hóa", "optimization-foundations.md"],
+  ["optimization", "Tối ưu một biến", "one-variable.md"],
+  ["optimization", "Tối ưu nhiều biến", "multivariable.md"],
+  ["optimization", "Tối ưu có ràng buộc", "constrained.md"],
+  ["optimization", "Quy hoạch tuyến tính", "linear-programming.md"],
+  ["optimization", "Các phương pháp gradient", "gradient-methods.md"],
+  ["calculus", "Hàm số, giới hạn và liên tục", "limits-continuity.md"],
+  ["calculus", "Đạo hàm", "derivatives.md"],
+  ["calculus", "Ứng dụng của đạo hàm", "derivative-applications.md"],
+  ["calculus", "Nguyên hàm và tích phân", "integrals.md"],
+  ["calculus", "Ứng dụng của tích phân", "integral-applications.md"],
+  ["calculus", "Dãy số và chuỗi", "sequences-series.md"]
 ] as const;
 
 let knowledge: Promise<Chunk[]> | undefined;
@@ -126,8 +144,8 @@ function parseAttachment(value: unknown): { attachment?: Attachment; error?: str
 }
 
 async function loadKnowledge(env: Env): Promise<Chunk[]> {
-  const loaded = await Promise.all(documents.map(async ([title, file]) => {
-    const url = `/knowledge/linear-algebra/${file}`;
+  const loaded = await Promise.all(documents.map(async ([module, title, file]) => {
+    const url = `/knowledge/${module}/${file}`;
     const response = await env.ASSETS.fetch(`https://assets.local${url}`);
     if (!response.ok) throw new Error(`Không đọc được ${url}`);
     return splitMarkdown(title, url, await response.text());
