@@ -59,8 +59,8 @@ async function answer(request: Request, env: Env): Promise<Response> {
     const parsedAttachment = parseAttachment(body.attachment);
     if (parsedAttachment.error) return json({ error: parsedAttachment.error }, 400);
     const attachment = parsedAttachment.attachment;
-    if ((!question && !attachment) || question.length > 1000 || (question.length > 0 && question.length < 3))
-      return json({ error: "Câu hỏi cần từ 3 đến 1.000 ký tự." }, 400);
+    if (!question && !attachment) return json({ error: "Hãy nhập tin nhắn hoặc đính kèm đề bài." }, 400);
+    if (question.length > 1000) return json({ error: "Câu hỏi tối đa 1.000 ký tự." }, 400);
     const history = parseHistory(body.history);
     if (!history) return json({ error: "Lịch sử hội thoại không hợp lệ hoặc quá dài." }, 400);
     if (request.headers.get("Accept")?.includes("text/event-stream")) {

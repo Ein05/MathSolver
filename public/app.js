@@ -299,7 +299,7 @@ function formatFileSize(bytes) {
 
 document.querySelectorAll(".suggestions button").forEach(button => button.addEventListener("click", () => {
   if (activeRequest) return;
-  input.value = button.textContent;
+  input.value = button.dataset.question || button.textContent;
   form.requestSubmit();
 }));
 
@@ -322,6 +322,7 @@ document.querySelector("#new-chat").addEventListener("click", () => {
   chatEmpty.hidden = false;
   followLatest = true;
   input.value = "";
+  resizeInput();
   clearAttachment();
   setBusy(false);
   chatStatus.textContent = "Sẵn sàng cùng bạn học toán";
@@ -333,7 +334,7 @@ function scrollChat() {
 }
 
 function setBusy(busy) {
-  submit.textContent = busy ? "Dừng" : "Gửi tin nhắn";
+  submit.textContent = busy ? "Dừng" : "Gửi";
   submit.classList.toggle("is-stop", busy);
   submit.setAttribute("aria-label", busy ? "Dừng phản hồi" : "Gửi tin nhắn");
   fileInput.disabled = busy;
@@ -346,7 +347,16 @@ function addMessage(role, text) {
   message.className = `chat-message message-${role}`;
   const label = document.createElement("strong");
   label.className = "message-label";
-  label.textContent = role === "user" ? "Bạn" : "MathSolver";
+  if (role === "assistant") {
+    const avatar = document.createElement("img");
+    avatar.src = document.querySelector(".brand-mark").src;
+    avatar.alt = "";
+    avatar.width = 21;
+    avatar.height = 21;
+    label.append(avatar, document.createTextNode("MathSolver"));
+  } else {
+    label.textContent = "Bạn";
+  }
   const content = document.createElement("div");
   content.className = role === "user" ? "message-content" : "message-content answer-card";
   content.textContent = text;
@@ -384,11 +394,6 @@ form.addEventListener("submit", async event => {
     input.focus();
     return;
   }
-  if (question && question.length < 3) {
-    showAttachmentError("Câu hỏi cần ít nhất 3 ký tự.");
-    input.focus();
-    return;
-  }
   clearAttachmentError();
   const attachment = selectedAttachment;
   const displayQuestion = [question, attachment ? `Tệp: ${attachment.name}` : ""].filter(Boolean).join("\n");
@@ -402,6 +407,7 @@ form.addEventListener("submit", async event => {
   reply.content.setAttribute("aria-busy", "true");
   reply.message.classList.add("is-pending");
   input.value = "";
+  resizeInput();
   clearAttachment();
   setBusy(true);
   chatStatus.textContent = attachment?.kind === "image" ? "Đang đọc ảnh đề bài…" : "Đang tìm tài liệu…";
@@ -481,6 +487,13 @@ form.addEventListener("submit", async event => {
     if (activeRequest === controller) { activeRequest = undefined; setBusy(false); }
   }
 });
+
+function resizeInput() {
+  input.style.height = "auto";
+  input.style.height = `${Math.min(Math.max(input.scrollHeight, 34), 96)}px`;
+}
+
+input.addEventListener("input", resizeInput);
 
 async function typesetMath(element) {
   if (!/[\$]|\\\(|\\\[/.test(element.textContent)) return;

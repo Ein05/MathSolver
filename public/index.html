@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#142347">
   <link rel="icon" href="/favicon.svg?v=20261203-6" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261203-8">
+  <link rel="stylesheet" href="/style.css?v=20261203-9">
   <script>
     window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script type="module" src="/app.js?v=20261203-7"></script>
+  <script type="module" src="/app.js?v=20261203-9"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
@@ -55,23 +55,37 @@
       </div>
       <div id="ai-solver" class="chat-panel" aria-label="Hội thoại với MathSolver">
         <div class="chat-toolbar">
-          <div><strong>MathSolver</strong><span id="chat-status" role="status">Sẵn sàng cùng bạn học toán</span></div>
-          <button id="new-chat" class="quiet-button" type="button">Chat mới</button>
+          <div class="chat-agent">
+            <img src="/favicon.svg?v=20261203-6" width="30" height="30" alt="">
+            <div class="chat-agent-copy"><strong>MathSolver</strong><span id="chat-status" role="status">Sẵn sàng cùng bạn học toán</span></div>
+          </div>
+          <button id="new-chat" class="quiet-button" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Chat mới</button>
         </div>
         <div id="chat-messages" class="chat-messages" role="log" aria-label="Tin nhắn" aria-live="polite" aria-relevant="additions" tabindex="0">
           <div id="chat-empty" class="chat-empty">
-            <h2>Bạn đang vướng ở đâu?</h2>
-            <p>Nhập câu hỏi hoặc đính kèm đề bài.<br>Mình sẽ cùng bạn gỡ từng bước.</p>
+            <span class="empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></span>
+            <h2>Bạn muốn gỡ bài toán nào?</h2>
+            <p>Gửi đề bài hoặc bắt đầu với một ý tưởng.</p>
             <div class="suggestions" aria-label="Câu hỏi gợi ý">
-              <button type="button">Vector độc lập tuyến tính nghĩa là gì?</button>
-              <button type="button">Giải thích phép khử Gauss bằng trực giác</button>
-              <button type="button">Trị riêng được dùng để làm gì?</button>
+              <button type="button" data-question="Vector độc lập tuyến tính nghĩa là gì?" aria-label="Vector độc lập tuyến tính nghĩa là gì?">
+                <span class="suggestion-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3H3v18h3M18 3h3v18h-3M8 8h1m6 0h1M8 16h1m6 0h1"/></svg></span>
+                <span class="suggestion-copy"><strong>Hiểu vector</strong><small>Độc lập tuyến tính là gì?</small></span>
+              </button>
+              <button type="button" data-question="Giải thích phép khử Gauss bằng trực giác" aria-label="Giải thích phép khử Gauss bằng trực giác">
+                <span class="suggestion-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h12M4 19h8"/><circle cx="19" cy="19" r="2"/></svg></span>
+                <span class="suggestion-copy"><strong>Khử Gauss</strong><small>Hiểu từng phép biến đổi</small></span>
+              </button>
+              <button type="button" data-question="Trị riêng được dùng để làm gì?" aria-label="Trị riêng được dùng để làm gì?">
+                <span class="suggestion-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h16M4 20V4M7 16l4-6 3 3 5-8"/></svg></span>
+                <span class="suggestion-copy"><strong>Trị riêng</strong><small>Ý nghĩa và ứng dụng</small></span>
+              </button>
             </div>
           </div>
         </div>
       <form id="ask-form" class="ask-box">
+        <div class="composer-surface">
         <label class="visually-hidden" for="question">Nhập tin nhắn</label>
-        <textarea id="question" rows="2" maxlength="1000" placeholder="Nhập câu hỏi… (Shift + Enter để xuống dòng)"></textarea>
+        <textarea id="question" rows="1" maxlength="1000" placeholder="Nhập câu hỏi hoặc dán đề bài vào đây…" aria-describedby="composer-hint"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden>
           <img id="attachment-thumbnail" alt="Ảnh đính kèm xem trước" hidden>
           <span id="attachment-file-icon" class="attachment-file-icon" aria-hidden="true">TXT</span>
@@ -87,8 +101,10 @@
             <input id="attachment-input" type="file" accept="image/png,image/jpeg,image/webp,text/plain,text/markdown,.md">
             <small>PNG, JPG, WebP, TXT hoặc MD</small>
           </div>
-          <button type="submit">Gửi tin nhắn</button>
+          <button type="submit" aria-label="Gửi tin nhắn">Gửi</button>
         </div>
+        </div>
+        <p id="composer-hint" class="composer-hint">Enter để gửi <span>·</span> Shift + Enter để xuống dòng</p>
       </form>
       </div>
     </section>

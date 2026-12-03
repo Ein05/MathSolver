@@ -29,8 +29,18 @@ function ask(question, attachment) {
   }), env);
 }
 
-test("từ chối câu hỏi quá ngắn", async () => {
-  assert.equal((await ask("a")).status, 400);
+test("chấp nhận tin nhắn 1 hoặc 2 ký tự", async () => {
+  for (const question of ["a", "ok", "?"]) {
+    assert.equal((await ask(question)).status, 200);
+  }
+});
+
+test("vẫn từ chối nội dung trống khi không có tệp", async () => {
+  assert.equal((await ask("   ")).status, 400);
+});
+
+test("vẫn giới hạn câu hỏi ở 1.000 ký tự", async () => {
+  assert.equal((await ask("x".repeat(1001))).status, 400);
 });
 
 test("truy xuất đúng tài liệu ma trận trước khi gọi AI", async () => {
