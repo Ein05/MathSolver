@@ -12,7 +12,9 @@ Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI �
 - `src/index.ts`: API, truy xuất và prompt gia sư.
 - `public/`: giao diện tĩnh.
 - `public/stream.js`: bộ đọc SSE dùng chung cho trình duyệt và Worker.
+- `public/reader.js`: liên kết đến bài đọc và mục được trích dẫn trong ứng dụng.
 - Tài liệu được tổ chức theo môn học, có thể đọc trực tiếp và dùng làm ngữ cảnh cho AI.
+- Nguồn trong chat mở đúng bài đọc tại `/#subjects/<module>/<file>.md`; tải lại trang vẫn giữ bài đang đọc. URL `/knowledge/*.md` cũ tự chuyển vào bài đọc khi mở bằng trình duyệt, còn các yêu cầu tải nội dung vẫn nhận Markdown UTF-8.
 
 ## Hội thoại và phản hồi nhanh
 

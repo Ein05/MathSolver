@@ -1,4 +1,5 @@
 import { readEvents } from "./stream.js?v=20261203-7";
+import { readerHash, parseReaderHash } from "./reader.js?v=20261203-13";
 
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
@@ -50,13 +51,13 @@ function showHomeView() {
   document.body.dataset.view = "home";
 }
 
-function showSubjectsView() {
+function showSubjectsView(documentRoute) {
   homeView.hidden = true;
   solverView.hidden = true;
   subjectsView.hidden = false;
   document.body.dataset.view = "subjects";
-  const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
-  openModule(activeModule);
+  const activeModule = documentRoute?.moduleId || document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
+  openModule(activeModule, documentRoute?.file, documentRoute?.section);
 }
 
 function showSolverView() {
@@ -77,15 +78,25 @@ function navigate(view) {
 
 function renderRoute() {
   const routes = { "#home": "home", "#subjects": "subjects", "#library": "subjects", "#ai-solver": "solver", "#solver": "solver" };
-  const view = routes[window.location.hash] || "home";
-  if (renderedRoute === view) return;
-  renderedRoute = view;
+  const documentRoute = parseReaderHash(window.location.hash);
+  const validDocument = documentRoute && modules[documentRoute.moduleId]?.documents.some(([, file]) => file === documentRoute.file);
+  const view = validDocument ? "subjects" : routes[window.location.hash] || "home";
+  const routeKey = validDocument ? window.location.hash : view;
+  if (renderedRoute === routeKey) return;
+  renderedRoute = routeKey;
   if (view === "home") showHomeView();
-  if (view === "subjects") showSubjectsView();
+  if (view === "subjects") showSubjectsView(validDocument ? documentRoute : undefined);
   if (view === "solver") showSolverView();
   setActiveNavigation(view);
   document.title = `${view === "home" ? "Trang chủ" : view === "subjects" ? "Các môn học" : "Giải bài với AI"} · MathSolver`;
   window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function openReader(moduleId, file, section = "") {
+  const hash = readerHash(`/knowledge/${moduleId}/${file}`, section);
+  if (!hash || !modules[moduleId]?.documents.some(([, candidate]) => candidate === file)) return;
+  if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+  renderRoute();
 }
 
 const modules = {
@@ -144,8 +155,8 @@ const modules = {
 };
 
 document.querySelectorAll(".module-tab").forEach(tab => tab.addEventListener("click", () => {
-  setActiveNavigation("subjects");
-  openModule(tab.dataset.module);
+  const selected = modules[tab.dataset.module];
+  if (selected?.documents[0]) openReader(tab.dataset.module, selected.documents[0][1]);
 }));
 
 document.querySelectorAll("[data-nav], [data-route]").forEach(link => link.addEventListener("click", event => {
@@ -159,7 +170,7 @@ window.addEventListener("popstate", renderRoute);
 window.addEventListener("hashchange", renderRoute);
 renderRoute();
 
-function openModule(moduleId) {
+function openModule(moduleId, selectedFile, section) {
   const selected = modules[moduleId];
   if (!selected) return;
 
@@ -176,17 +187,18 @@ function openModule(moduleId) {
   });
 
   documentList.innerHTML = "";
-  selected.documents.forEach(([title, file], index) => {
+  const initialFile = selectedFile || selected.documents[0]?.[1];
+  selected.documents.forEach(([title, file]) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = title;
-    button.addEventListener("click", () => loadDocument(selected, file, button));
+    button.addEventListener("click", () => openReader(moduleId, file));
     documentList.append(button);
-    if (index === 0) loadDocument(selected, file, button);
+    if (file === initialFile) loadDocument(selected, file, button, section);
   });
 }
 
-async function loadDocument(module, file, button) {
+async function loadDocument(module, file, button, section) {
   const loadId = ++documentLoadId;
   documentList.querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
   documentContent.className = "document-content loading";
@@ -199,7 +211,15 @@ async function loadDocument(module, file, button) {
     if (loadId !== documentLoadId) return;
     documentContent.className = "document-content";
     documentContent.innerHTML = renderMarkdown(markdown);
-    void typesetMath(documentContent);
+    await typesetMath(documentContent);
+    if (loadId !== documentLoadId || subjectsView.hidden || !section) return;
+    const heading = [...documentContent.querySelectorAll("h2, h3")].find(item => item.textContent.trim() === section.trim());
+    if (heading) {
+      heading.classList.add("source-heading");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   } catch (error) {
     if (loadId !== documentLoadId) return;
     documentContent.className = "document-content";
@@ -366,12 +386,18 @@ function addMessage(role, text) {
 function showSources(container, sources = []) {
   container.replaceChildren();
   for (const source of sources) {
-    if (typeof source.url !== "string" || !source.url.startsWith("/knowledge/")) continue;
+    if (typeof source.url !== "string") continue;
+    const hash = readerHash(source.url, typeof source.section === "string" ? source.section : "");
+    const route = hash && parseReaderHash(hash);
+    if (!route || !modules[route.moduleId]?.documents.some(([, file]) => file === route.file)) continue;
     const link = document.createElement("a");
-    link.href = source.url;
-    link.target = "_blank";
-    link.rel = "noreferrer";
+    link.href = hash;
     link.textContent = `${source.title} · ${source.section}`;
+    link.addEventListener("click", event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openReader(route.moduleId, route.file, route.section);
+    });
     container.append(link);
   }
 }

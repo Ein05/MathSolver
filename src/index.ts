@@ -1,4 +1,5 @@
 import { readEvents } from "../public/stream.js";
+import { readerHash } from "../public/reader.js";
 
 interface Env {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
@@ -39,6 +40,7 @@ const documents = [
   ["calculus", "Ứng dụng của tích phân", "integral-applications.md"],
   ["calculus", "Dãy số và chuỗi", "sequences-series.md"]
 ] as const;
+const documentPaths = new Set<string>(documents.map(([module, _title, file]) => `/knowledge/${module}/${file}`));
 
 let knowledge: Promise<Chunk[]> | undefined;
 const answerCache = new Map<string, Answer>();
@@ -48,6 +50,15 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/ask" && request.method === "POST") return answer(request, env);
     if (url.pathname.startsWith("/api/")) return json({ error: "Không tìm thấy API." }, 404);
+    if (url.pathname.startsWith("/knowledge/") && url.pathname.endsWith(".md")) {
+      if ((request.method === "GET" || request.method === "HEAD") && documentPaths.has(url.pathname) && request.headers.get("Sec-Fetch-Mode") === "navigate") {
+        return Response.redirect(new URL(`/${readerHash(url.pathname)}`, url.origin), 302);
+      }
+      const response = await env.ASSETS.fetch(request);
+      const headers = new Headers(response.headers);
+      headers.set("Content-Type", "text/plain; charset=utf-8");
+      return new Response(request.method === "HEAD" ? null : response.body, { status: response.status, statusText: response.statusText, headers });
+    }
     return env.ASSETS.fetch(request);
   }
 };

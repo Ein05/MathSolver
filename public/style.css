@@ -203,6 +203,7 @@ main { flex: 1; min-width: 0; }
 .document-content h2:first-child, .document-content h3:first-child, .answer-card h2:first-child, .answer-card h3:first-child { margin-top: 0; }
 .document-content p, .answer-card p { margin: .8em 0; line-height: 1.9; }
 .document-content li, .answer-card li { margin: .4em 0; }
+.document-content .source-heading { padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: 4px; background: var(--accent-soft); scroll-margin-top: 24px; outline: none; }
 .document-content mjx-container[display="true"], .answer-card mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 .library-empty { padding: 45px 24px; border: 1px dashed #9aade3; border-radius: 12px; background: var(--accent-soft); text-align: center; }
 .library-empty > span { font-size: 2rem; color: var(--accent); }
