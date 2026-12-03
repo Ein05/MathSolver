@@ -7,16 +7,36 @@
   <title>MathSolver · Hiểu toán từ bản chất</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261128-2">
+  <link rel="stylesheet" href="/style.css?v=20261203-1">
   <script>
     window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="/app.js?v=20261128-2"></script>
+  <script defer src="/app.js?v=20261203-1"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="MathSolver - trang chủ"><span class="brand-mark">M</span>MathSolver</a>
+  <aside class="sidebar">
+    <a class="brand" href="#home" aria-label="MathSolver - trang chủ"><span class="brand-mark">M</span><span>MathSolver</span></a>
+    <nav class="primary-nav" aria-label="Điều hướng chính">
+      <a class="primary-link active" href="#home" data-nav="home" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5H15v-7H9v7H3.5a.5.5 0 0 1-.5-.5Z"/></svg>
+        <span>Trang chủ</span>
+      </a>
+      <a class="primary-link" href="#subjects" data-nav="subjects">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H11v17H6.5A2.5 2.5 0 0 0 4 21.5Zm16 0A2.5 2.5 0 0 0 17.5 2H13v17h4.5a2.5 2.5 0 0 1 2.5 2.5Z"/></svg>
+        <span>Các môn học</span>
+      </a>
+      <a class="primary-link" href="#ai-solver" data-nav="solver">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12M7.76 16.24l-2.12 2.12M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg>
+        <span>Giải bài với AI</span>
+      </a>
+    </nav>
+    <p class="sidebar-caption">Học toán từ bản chất,<br>không chỉ tìm đáp án.</p>
+  </aside>
+
+  <div class="app-view">
+  <header id="subjects" class="topbar">
+    <span class="topbar-label">Các môn học</span>
     <nav class="module-nav" aria-label="Các module kiến thức">
       <a class="module-tab active" href="#library" data-module="linear-algebra" aria-current="page">
         <span class="module-tab-icon" aria-hidden="true">↗</span>
@@ -38,10 +58,11 @@
   </header>
 
   <main>
-    <section class="hero">
+    <section id="home" class="hero">
       <p class="eyebrow">Toán học · Học từ bản chất</p>
       <h1>Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em></h1>
       <form id="ask-form" class="ask-box">
+        <span id="ai-solver" class="scroll-target" aria-hidden="true"></span>
         <label for="question">Bạn đang vướng ở đâu?</label>
         <textarea id="question" rows="3" maxlength="1000" placeholder="Nhập câu hỏi hoặc đính kèm ảnh đề bài…"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden>
@@ -101,5 +122,6 @@
   </main>
 
   <footer><span>MathSolver</span><p>Tài liệu có kiểm soát · Câu trả lời có nguồn · Học tập có định hướng</p></footer>
+  </div>
 </body>
 </html>

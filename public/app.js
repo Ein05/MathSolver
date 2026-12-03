@@ -18,7 +18,17 @@ const attachmentFileIcon = document.querySelector("#attachment-file-icon");
 const attachmentName = document.querySelector("#attachment-name");
 const attachmentMeta = document.querySelector("#attachment-meta");
 const attachmentError = document.querySelector("#attachment-error");
+const primaryLinks = [...document.querySelectorAll(".primary-link")];
 let selectedAttachment = null;
+
+function setActiveNavigation(section) {
+  primaryLinks.forEach(link => {
+    const active = link.dataset.nav === section;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
 
 const modules = {
   "linear-algebra": {
@@ -39,10 +49,37 @@ const modules = {
   calculus: { title: "Giải tích", description: "Nội dung đang được biên soạn.", documents: [] }
 };
 
-document.querySelectorAll(".module-tab").forEach(tab => tab.addEventListener("click", () => openModule(tab.dataset.module)));
+document.querySelectorAll(".module-tab").forEach(tab => tab.addEventListener("click", () => {
+  setActiveNavigation("subjects");
+  openModule(tab.dataset.module);
+}));
+
+primaryLinks.forEach(link => link.addEventListener("click", event => {
+  const destination = link.dataset.nav;
+  setActiveNavigation(destination);
+
+  if (destination === "home") {
+    event.preventDefault();
+    document.querySelector("#home").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (destination === "subjects") {
+    event.preventDefault();
+    const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
+    openModule(activeModule);
+    library.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (destination === "solver") {
+    event.preventDefault();
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => input.focus({ preventScroll: true }), 450);
+  }
+}));
 
 document.querySelector("#library-close").addEventListener("click", () => {
   library.hidden = true;
+  setActiveNavigation("home");
   document.querySelector(".hero").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
@@ -175,12 +212,14 @@ input.addEventListener("keydown", event => {
 });
 
 document.querySelector("#ask-another").addEventListener("click", () => {
+  setActiveNavigation("solver");
   window.scrollTo({ top: 0, behavior: "smooth" });
   input.focus();
 });
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
+  setActiveNavigation("solver");
   const question = input.value.trim();
   if (!question && !selectedAttachment) {
     showAttachmentError("Hãy nhập câu hỏi hoặc đính kèm một tệp đề bài.");
