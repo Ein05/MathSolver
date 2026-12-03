@@ -1,7 +1,7 @@
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
 const hero = document.querySelector("#home");
-const courseHeader = document.querySelector("#subjects");
+const subjectsView = document.querySelector("#subjects");
 const answerSection = document.querySelector("#answer-section");
 const answerBox = document.querySelector("#answer");
 const sourceBox = document.querySelector("#sources");
@@ -22,6 +22,7 @@ const attachmentMeta = document.querySelector("#attachment-meta");
 const attachmentError = document.querySelector("#attachment-error");
 const primaryLinks = [...document.querySelectorAll(".primary-link")];
 let selectedAttachment = null;
+let documentLoadId = 0;
 
 function setActiveNavigation(section) {
   primaryLinks.forEach(link => {
@@ -33,29 +34,46 @@ function setActiveNavigation(section) {
 }
 
 function showHomeView() {
-  courseHeader.hidden = true;
+  subjectsView.hidden = true;
   library.hidden = true;
   answerSection.hidden = true;
   hero.hidden = false;
+  updateHero("home");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showSubjectsView() {
   hero.hidden = true;
   answerSection.hidden = true;
-  courseHeader.hidden = false;
+  subjectsView.hidden = false;
+  document.body.dataset.view = "subjects";
   const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
   openModule(activeModule);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showSolverView() {
-  courseHeader.hidden = true;
+  subjectsView.hidden = true;
   library.hidden = true;
   answerSection.hidden = true;
   hero.hidden = false;
+  updateHero("solver");
   form.scrollIntoView({ behavior: "smooth", block: "center" });
-  window.setTimeout(() => input.focus({ preventScroll: true }), 450);
+  window.setTimeout(() => {
+    if (!hero.hidden && document.body.dataset.view === "solver") input.focus({ preventScroll: true });
+  }, 450);
+}
+
+function updateHero(view) {
+  document.body.dataset.view = view;
+  const solver = view === "solver";
+  document.querySelector("#hero-eyebrow").textContent = solver ? "Cùng gỡ một bài toán" : "Một góc nhỏ để hiểu toán";
+  document.querySelector("#hero-title").innerHTML = solver
+    ? "Bạn đưa đề bài.<br><em>Mình cùng tìm cách giải.</em>"
+    : "Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em>";
+  document.querySelector("#hero-description").textContent = solver
+    ? "Nhập câu hỏi hoặc gửi ảnh đề bài để nhận hướng dẫn từng bước, kèm tài liệu tham khảo."
+    : "Từ một câu hỏi nhỏ đến một khái niệm khó. Cùng tìm cách hiểu, từng bước một.";
 }
 
 const modules = {
@@ -162,8 +180,7 @@ function openModule(moduleId) {
   document.querySelectorAll(".module-tab").forEach(tab => {
     const active = tab.dataset.module === moduleId;
     tab.classList.toggle("active", active);
-    if (active) tab.setAttribute("aria-current", "page");
-    else tab.removeAttribute("aria-current");
+    tab.setAttribute("aria-pressed", String(active));
   });
 
   documentList.innerHTML = "";
@@ -178,6 +195,7 @@ function openModule(moduleId) {
 }
 
 async function loadDocument(module, file, button) {
+  const loadId = ++documentLoadId;
   documentList.querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
   documentContent.className = "document-content loading";
   documentContent.innerHTML = "";
@@ -185,14 +203,24 @@ async function loadDocument(module, file, button) {
   try {
     const response = await fetch(`${module.path}${file}`);
     if (!response.ok) throw new Error("Không thể tải tài liệu này.");
+    const markdown = await response.text();
+    if (loadId !== documentLoadId) return;
     documentContent.className = "document-content";
-    documentContent.innerHTML = renderMarkdown(await response.text());
+    documentContent.innerHTML = renderMarkdown(markdown);
     window.MathJax?.typesetPromise?.([documentContent]);
   } catch (error) {
+    if (loadId !== documentLoadId) return;
     documentContent.className = "document-content";
     documentContent.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
   }
 }
+
+document.querySelector("#attachment-label").addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    fileInput.click();
+  }
+});
 
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0];

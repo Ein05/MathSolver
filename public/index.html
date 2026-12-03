@@ -5,66 +5,55 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="MathSolver — học Đại số tuyến tính, Xác suất thống kê, Tối ưu hóa và Giải tích cùng trợ giảng AI có nguồn.">
   <title>MathSolver · Hiểu toán từ bản chất</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#176b50">
+  <link rel="icon" href="/favicon.svg?v=20261203-5" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261203-4">
+  <link rel="stylesheet" href="/style.css?v=20261203-5">
   <script>
     window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script defer src="/app.js?v=20261203-3"></script>
+  <script defer src="/app.js?v=20261203-5"></script>
 </head>
-<body>
+<body data-view="home">
   <aside class="sidebar">
-    <a class="brand" href="#home" aria-label="MathSolver - trang chủ"><span class="brand-mark">M</span><span>MathSolver</span></a>
+    <a class="brand" href="#home" aria-label="MathSolver - trang chủ">
+      <img class="brand-mark" src="/favicon.svg?v=20261203-5" width="38" height="38" alt="">
+      <span class="brand-name">MathSolver<small>Hiểu toán từ bản chất</small></span>
+    </a>
+    <p class="nav-label">Không gian học tập</p>
     <nav class="primary-nav" aria-label="Điều hướng chính">
       <a class="primary-link active" href="#home" data-nav="home" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5H15v-7H9v7H3.5a.5.5 0 0 1-.5-.5Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>
         <span>Trang chủ</span>
       </a>
       <a class="primary-link" href="#subjects" data-nav="subjects">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H11v17H6.5A2.5 2.5 0 0 0 4 21.5Zm16 0A2.5 2.5 0 0 0 17.5 2H13v17h4.5a2.5 2.5 0 0 1 2.5 2.5Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16M12 5C9 3 5 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-6-1-9 1Z"/></svg>
         <span>Các môn học</span>
       </a>
       <a class="primary-link" href="#ai-solver" data-nav="solver">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12M7.76 16.24l-2.12 2.12M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>
         <span>Giải bài với AI</span>
       </a>
     </nav>
-    <p class="sidebar-caption">Học toán từ bản chất,<br>không chỉ tìm đáp án.</p>
+    <div class="sidebar-note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M8.5 14.5a6 6 0 1 1 7 0c-1 .7-1.5 1.2-1.5 2.5h-4c0-1.3-.5-1.8-1.5-2.5Z"/></svg>
+      <p>Hiểu thêm một chút,<br><strong>mỗi ngày.</strong></p>
+      <small>Bắt đầu từ điều bạn chưa hiểu.</small>
+    </div>
   </aside>
 
   <div class="app-view">
-  <header id="subjects" class="topbar" hidden>
-    <span class="topbar-label">Các môn học</span>
-    <nav class="module-nav" aria-label="Các module kiến thức">
-      <a class="module-tab active" href="#library" data-module="linear-algebra" aria-current="page">
-        <span class="module-tab-icon" aria-hidden="true">↗</span>
-        <span>Đại số tuyến tính</span>
-      </a>
-      <a class="module-tab" href="#library" data-module="probability">
-        <span class="module-tab-icon" aria-hidden="true">∿</span>
-        <span>Xác suất thống kê</span>
-      </a>
-      <a class="module-tab" href="#library" data-module="optimization">
-        <span class="module-tab-icon" aria-hidden="true">△</span>
-        <span>Tối ưu hóa</span>
-      </a>
-      <a class="module-tab" href="#library" data-module="calculus">
-        <span class="module-tab-icon" aria-hidden="true">∫</span>
-        <span>Giải tích</span>
-      </a>
-    </nav>
-  </header>
-
   <main>
     <section id="home" class="hero">
-      <p class="eyebrow">Toán học · Học từ bản chất</p>
-      <h1>Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em></h1>
+      <div class="hero-symbol" aria-hidden="true"><img src="/favicon.svg?v=20261203-5" width="48" height="48" alt=""></div>
+      <p id="hero-eyebrow" class="eyebrow">Một góc nhỏ để hiểu toán</p>
+      <h1 id="hero-title">Đừng chỉ tìm đáp án.<br><em>Hãy hiểu vì sao.</em></h1>
+      <p id="hero-description" class="intro">Từ một câu hỏi nhỏ đến một khái niệm khó.<br>Cùng tìm cách hiểu, từng bước một.</p>
       <form id="ask-form" class="ask-box">
         <span id="ai-solver" class="scroll-target" aria-hidden="true"></span>
         <label for="question">Bạn đang vướng ở đâu?</label>
-        <textarea id="question" rows="3" maxlength="1000" placeholder="Nhập câu hỏi hoặc đính kèm ảnh đề bài…"></textarea>
+        <textarea id="question" rows="4" maxlength="1000" placeholder="Ví dụ: Vì sao định thức bằng 0 thì ma trận không có nghịch đảo?"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden>
           <img id="attachment-thumbnail" alt="Ảnh đính kèm xem trước" hidden>
           <span id="attachment-file-icon" class="attachment-file-icon" aria-hidden="true">TXT</span>
@@ -74,8 +63,8 @@
         <p id="attachment-error" class="attachment-error" hidden></p>
         <div class="ask-actions">
           <div class="attachment-tools">
-            <label class="attachment-button" for="attachment-input">
-              <span aria-hidden="true">＋</span> Thêm tệp
+            <label id="attachment-label" class="attachment-button" for="attachment-input" role="button" tabindex="0">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l9-9m-6 12 8-8"/></svg> Thêm tệp
             </label>
             <input id="attachment-input" type="file" accept="image/png,image/jpeg,image/webp,text/plain,text/markdown,.md">
             <small>PNG, JPG, WebP, TXT hoặc MD</small>
@@ -84,20 +73,54 @@
         </div>
       </form>
       <div class="suggestions" aria-label="Câu hỏi gợi ý">
-        <button>Vector độc lập tuyến tính nghĩa là gì?</button>
-        <button>Giải thích phép khử Gauss bằng trực giác</button>
-        <button>Trị riêng được dùng để làm gì?</button>
+        <span>Thử hỏi</span>
+        <button type="button">Vector độc lập tuyến tính nghĩa là gì?</button>
+        <button type="button">Giải thích phép khử Gauss bằng trực giác</button>
+        <button type="button">Trị riêng được dùng để làm gì?</button>
+      </div>
+      <div class="learning-notes" aria-label="Cách học với MathSolver">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Giải thích từng bước</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3Zm7 0v5h6M8 12h8m-8 4h5"/></svg>Tài liệu có nguồn</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Học theo nhịp của bạn</span>
       </div>
     </section>
 
+    <section id="subjects" class="subjects-section" hidden aria-labelledby="subjects-title">
+      <header class="section-heading">
+        <p class="eyebrow">Thư viện kiến thức</p>
+        <h1 id="subjects-title">Các môn học</h1>
+        <p>Chọn một lĩnh vực. Bắt đầu từ nền tảng, đi sâu vào bản chất.</p>
+      </header>
+      <nav class="module-grid" aria-label="Chọn môn học">
+        <button class="module-tab active" type="button" data-module="linear-algebra" aria-pressed="true">
+          <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3H3v18h4m10-18h4v18h-4M8 8h1m6 0h1M8 16h1m6 0h1"/></svg></span>
+          <span class="module-copy"><strong>Đại số tuyến tính</strong><small>Vector, ma trận &amp; ánh xạ</small></span>
+          <span class="module-count">6 chuyên đề</span>
+        </button>
+        <button class="module-tab" type="button" data-module="probability" aria-pressed="false">
+          <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18c4 0 4-12 9-12s5 12 9 12M3 21h18M12 3v17"/></svg></span>
+          <span class="module-copy"><strong>Xác suất thống kê</strong><small>Dữ liệu &amp; sự ngẫu nhiên</small></span>
+          <span class="module-count">6 chuyên đề</span>
+        </button>
+        <button class="module-tab" type="button" data-module="optimization" aria-pressed="false">
+          <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5c4 0 4 14 9 14S17 5 21 5M3 22h18"/><circle cx="12" cy="19" r="2"/></svg></span>
+          <span class="module-copy"><strong>Tối ưu hóa</strong><small>Mô hình &amp; lời giải tốt nhất</small></span>
+          <span class="module-count">6 chuyên đề</span>
+        </button>
+        <button class="module-tab" type="button" data-module="calculus" aria-pressed="false">
+          <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20h16M5 20V3m2 13c5 0 5-10 13-10"/></svg></span>
+          <span class="module-copy"><strong>Giải tích</strong><small>Giới hạn, đạo hàm &amp; tích phân</small></span>
+          <span class="module-count">6 chuyên đề</span>
+        </button>
+      </nav>
     <section id="library" class="library-section" hidden aria-live="polite">
       <div class="library-heading">
         <div>
-          <p class="eyebrow">Thư viện kiến thức</p>
+          <p class="eyebrow">Khám phá chuyên đề</p>
           <h2 id="library-title">Đại số tuyến tính</h2>
           <p id="library-description" class="library-description"></p>
         </div>
-        <button id="library-close" class="quiet-button" type="button">Đóng tài liệu</button>
+        <button id="library-close" class="quiet-button" type="button">Về trang chủ</button>
       </div>
       <div id="library-layout" class="library-layout">
         <nav id="document-list" class="document-list" aria-label="Danh sách tài liệu"></nav>
@@ -108,6 +131,7 @@
         <h3>Tài liệu đang được biên soạn</h3>
         <p>Module này chưa có bài đọc công khai. Bạn có thể chọn một lĩnh vực khác để xem tài liệu hiện có.</p>
       </div>
+    </section>
     </section>
 
     <section id="answer-section" class="answer-section" hidden aria-live="polite">
@@ -121,7 +145,6 @@
 
   </main>
 
-  <footer><span>MathSolver</span><p>Tài liệu có kiểm soát · Câu trả lời có nguồn · Học tập có định hướng</p></footer>
   </div>
 </body>
 </html>
