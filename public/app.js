@@ -1,5 +1,7 @@
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
+const hero = document.querySelector("#home");
+const courseHeader = document.querySelector("#subjects");
 const answerSection = document.querySelector("#answer-section");
 const answerBox = document.querySelector("#answer");
 const sourceBox = document.querySelector("#sources");
@@ -28,6 +30,32 @@ function setActiveNavigation(section) {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+}
+
+function showHomeView() {
+  courseHeader.hidden = true;
+  library.hidden = true;
+  answerSection.hidden = true;
+  hero.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showSubjectsView() {
+  hero.hidden = true;
+  answerSection.hidden = true;
+  courseHeader.hidden = false;
+  const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
+  openModule(activeModule);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showSolverView() {
+  courseHeader.hidden = true;
+  library.hidden = true;
+  answerSection.hidden = true;
+  hero.hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "center" });
+  window.setTimeout(() => input.focus({ preventScroll: true }), 450);
 }
 
 const modules = {
@@ -96,27 +124,29 @@ primaryLinks.forEach(link => link.addEventListener("click", event => {
 
   if (destination === "home") {
     event.preventDefault();
-    document.querySelector("#home").scrollIntoView({ behavior: "smooth", block: "start" });
+    showHomeView();
   }
 
   if (destination === "subjects") {
     event.preventDefault();
-    const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
-    openModule(activeModule);
-    library.scrollIntoView({ behavior: "smooth", block: "start" });
+    showSubjectsView();
   }
 
   if (destination === "solver") {
     event.preventDefault();
-    form.scrollIntoView({ behavior: "smooth", block: "center" });
-    window.setTimeout(() => input.focus({ preventScroll: true }), 450);
+    showSolverView();
   }
 }));
 
-document.querySelector("#library-close").addEventListener("click", () => {
-  library.hidden = true;
+document.querySelector(".sidebar .brand").addEventListener("click", event => {
+  event.preventDefault();
   setActiveNavigation("home");
-  document.querySelector(".hero").scrollIntoView({ behavior: "smooth", block: "start" });
+  showHomeView();
+});
+
+document.querySelector("#library-close").addEventListener("click", () => {
+  setActiveNavigation("home");
+  showHomeView();
 });
 
 function openModule(moduleId) {
