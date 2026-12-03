@@ -2,7 +2,8 @@ import { readEvents } from "./stream.js?v=20261203-7";
 
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
-const hero = document.querySelector("#home");
+const homeView = document.querySelector("#home");
+const solverView = document.querySelector("#solver");
 const subjectsView = document.querySelector("#subjects");
 const chatMessages = document.querySelector("#chat-messages");
 const chatEmpty = document.querySelector("#chat-empty");
@@ -29,6 +30,8 @@ let activeRequest;
 let followLatest = true;
 let mathReady;
 const history = [];
+let renderedRoute;
+const routeHashes = { home: "#home", subjects: "#subjects", solver: "#ai-solver" };
 
 function setActiveNavigation(section) {
   primaryLinks.forEach(link => {
@@ -42,39 +45,47 @@ function setActiveNavigation(section) {
 function showHomeView() {
   subjectsView.hidden = true;
   library.hidden = true;
-  hero.hidden = false;
-  updateHero("home");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  solverView.hidden = true;
+  homeView.hidden = false;
+  document.body.dataset.view = "home";
 }
 
 function showSubjectsView() {
-  hero.hidden = true;
+  homeView.hidden = true;
+  solverView.hidden = true;
   subjectsView.hidden = false;
   document.body.dataset.view = "subjects";
   const activeModule = document.querySelector(".module-tab.active")?.dataset.module || "linear-algebra";
   openModule(activeModule);
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showSolverView() {
   subjectsView.hidden = true;
   library.hidden = true;
-  hero.hidden = false;
-  updateHero("solver");
-  window.scrollTo({ top: 0, behavior: "instant" });
-  input.focus({ preventScroll: true });
+  homeView.hidden = true;
+  solverView.hidden = false;
+  document.body.dataset.view = "solver";
 }
 
-function updateHero(view) {
-  document.body.dataset.view = view;
-  const solver = view === "solver";
-  document.querySelector("#hero-eyebrow").textContent = solver ? "Cùng gỡ một bài toán" : "Một góc nhỏ để hiểu toán";
-  document.querySelector("#hero-title").innerHTML = solver
-    ? "Bạn đưa đề bài. <em>Mình cùng tìm cách giải.</em>"
-    : "Đừng chỉ tìm đáp án. <em>Hãy hiểu vì sao.</em>";
-  document.querySelector("#hero-description").textContent = solver
-    ? "Hỏi tiếp trong cùng cuộc trò chuyện, với lời giải có nguồn."
-    : "Cùng tìm cách hiểu, từng bước một.";
+function navigate(view) {
+  const hash = routeHashes[view];
+  if (!hash) return;
+  if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+  renderRoute();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function renderRoute() {
+  const routes = { "#home": "home", "#subjects": "subjects", "#library": "subjects", "#ai-solver": "solver", "#solver": "solver" };
+  const view = routes[window.location.hash] || "home";
+  if (renderedRoute === view) return;
+  renderedRoute = view;
+  if (view === "home") showHomeView();
+  if (view === "subjects") showSubjectsView();
+  if (view === "solver") showSolverView();
+  setActiveNavigation(view);
+  document.title = `${view === "home" ? "Trang chủ" : view === "subjects" ? "Các môn học" : "Giải bài với AI"} · MathSolver`;
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 const modules = {
@@ -137,36 +148,16 @@ document.querySelectorAll(".module-tab").forEach(tab => tab.addEventListener("cl
   openModule(tab.dataset.module);
 }));
 
-primaryLinks.forEach(link => link.addEventListener("click", event => {
-  const destination = link.dataset.nav;
-  setActiveNavigation(destination);
-
-  if (destination === "home") {
-    event.preventDefault();
-    showHomeView();
-  }
-
-  if (destination === "subjects") {
-    event.preventDefault();
-    showSubjectsView();
-  }
-
-  if (destination === "solver") {
-    event.preventDefault();
-    showSolverView();
-  }
+document.querySelectorAll("[data-nav], [data-route]").forEach(link => link.addEventListener("click", event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigate(link.dataset.route || link.dataset.nav);
 }));
 
-document.querySelector(".sidebar .brand").addEventListener("click", event => {
-  event.preventDefault();
-  setActiveNavigation("home");
-  showHomeView();
-});
-
-document.querySelector("#library-close").addEventListener("click", () => {
-  setActiveNavigation("home");
-  showHomeView();
-});
+document.querySelector("#library-close").addEventListener("click", () => navigate("home"));
+window.addEventListener("popstate", renderRoute);
+window.addEventListener("hashchange", renderRoute);
+renderRoute();
 
 function openModule(moduleId) {
   const selected = modules[moduleId];

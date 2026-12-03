@@ -8,15 +8,15 @@
   <meta name="theme-color" content="#142347">
   <link rel="icon" href="/favicon.svg?v=20261203-6" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261203-9">
+  <link rel="stylesheet" href="/style.css?v=20261203-10">
   <script>
     window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script type="module" src="/app.js?v=20261203-9"></script>
+  <script type="module" src="/app.js?v=20261203-10"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
-    <a class="brand" href="#home" aria-label="MathSolver - trang chủ">
+    <a class="brand" href="#home" data-route="home" aria-label="MathSolver - trang chủ">
       <img class="brand-mark" src="/favicon.svg?v=20261203-6" width="38" height="38" alt="">
       <span class="brand-name">MathSolver<small>Hiểu toán từ bản chất</small></span>
     </a>
@@ -44,13 +44,40 @@
 
   <div class="app-view">
   <main>
-    <section id="home" class="hero">
+    <section id="home" class="home-section" aria-labelledby="home-title">
+      <div class="home-intro">
+        <p class="eyebrow">Chào mừng đến với MathSolver</p>
+        <h1 id="home-title">Hiểu từ nền tảng.<br><em>Vững từng bước giải.</em></h1>
+        <p class="home-description">Không gian tự học toán dành cho bạn: hệ thống lại kiến thức, khám phá các khái niệm và cùng AI tìm cách giải những bài toán đang vướng.</p>
+        <div class="home-overview" aria-label="Nội dung của MathSolver">
+          <span><strong>4</strong> môn học</span>
+          <span><strong>24</strong> chuyên đề</span>
+          <span>Tài liệu có nguồn</span>
+        </div>
+      </div>
+      <nav class="home-paths" aria-label="Khám phá MathSolver">
+        <a class="home-path home-path-subjects" href="#subjects" data-route="subjects">
+          <span class="home-path-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v16M12 5C9 3 5 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-6-1-9 1Z"/></svg></span>
+          <h2>Các môn học</h2>
+          <p>Khám phá Đại số tuyến tính, Xác suất thống kê, Tối ưu hóa và Giải tích qua các bài đọc theo chuyên đề.</p>
+          <span class="home-path-action">Vào thư viện môn học</span>
+        </a>
+        <a class="home-path home-path-solver" href="#ai-solver" data-route="solver">
+          <span class="home-path-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg></span>
+          <h2>Giải bài với AI</h2>
+          <p>Gửi câu hỏi hoặc ảnh đề bài, theo dõi lời giải có nguồn và hỏi tiếp trong cùng một cuộc trò chuyện.</p>
+          <span class="home-path-action">Mở khung chat AI</span>
+        </a>
+      </nav>
+    </section>
+
+    <section id="solver" class="hero" hidden aria-labelledby="hero-title">
       <div class="hero-header">
         <div class="hero-symbol" aria-hidden="true"><img src="/favicon.svg?v=20261203-6" width="48" height="48" alt=""></div>
         <div>
-          <p id="hero-eyebrow" class="eyebrow">Một góc nhỏ để hiểu toán</p>
-          <h1 id="hero-title">Đừng chỉ tìm đáp án. <em>Hãy hiểu vì sao.</em></h1>
-          <p id="hero-description" class="intro">Cùng tìm cách hiểu, từng bước một.</p>
+          <p class="eyebrow">Cùng gỡ một bài toán</p>
+          <h1 id="hero-title">Bạn đưa đề bài. <em>Mình cùng tìm cách giải.</em></h1>
+          <p class="intro">Hỏi tiếp trong cùng cuộc trò chuyện, với lời giải có nguồn.</p>
         </div>
       </div>
       <div id="ai-solver" class="chat-panel" aria-label="Hội thoại với MathSolver">
