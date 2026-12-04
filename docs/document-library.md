@@ -41,7 +41,7 @@ calculus__bai-tap-02__loi-giai__01.jpg
 
 Tên ảnh phải khớp tên PDF, gồm cả tiền tố môn học nếu có. Không cần tạo thư mục, sửa JSON hay deploy lại. Ảnh được xếp theo số thứ tự, không theo thời điểm tải lên. Ảnh chưa có PDF tương ứng sẽ không xuất hiện trong thư viện.
 
-Khi chọn bài có ảnh, web **hiện ngay các ảnh lời giải tay**. Bấm ảnh để phóng to, chuyển ảnh, thu phóng hoặc tải ảnh gốc. Nút **Mở PDF đề bài** chuyển sang trình đọc đề và nút **Lời giải tay** quay lại bộ ảnh. PDF chưa có ảnh đi kèm vẫn mở như tài liệu thông thường.
+Khi chọn bài, web **mở PDF đề bài trước**. Ảnh đáp án chỉ hiện sau khi bấm **Xem lời giải tay**. Bấm ảnh để phóng to, chuyển ảnh, thu phóng hoặc tải ảnh gốc; nút **Đề bài (PDF)** quay lại đề. PDF chưa có ảnh đi kèm vẫn mở như tài liệu thông thường.
 
 ### Bộ file TEST
 

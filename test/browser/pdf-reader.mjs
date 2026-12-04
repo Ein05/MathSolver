@@ -94,9 +94,9 @@ try {
     });` });
   await call("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await call("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/#documents/${id}` });
-  await wait("document.querySelector('#solution-gallery')?.hidden === false", "solution gallery");
-  await evaluate("document.querySelector('#document-pdf-button').click()");
+  await wait("document.querySelector('#document-view-switch')?.hidden === false", "document loaded");
   await settled("initial PDF render");
+  assert.equal(await evaluate("document.querySelector('#solution-gallery').hidden && document.querySelector('#document-pdf-button').getAttribute('aria-pressed') === 'true'"), true, "Open the PDF question before showing any solution images");
   assert.equal(await evaluate("document.querySelector('#pdf-page-count').textContent"), "/ 2");
   await assertIdle();
 
@@ -124,7 +124,7 @@ try {
     await assertIdle();
   }
   assert.deepEqual(errors, []);
-  console.log("PDF browser regression passed: stable idle rendering, no blank frames during zoom/page changes, text selection, scroll position, JPG/PDF switching, mobile 390/320 and desktop.");
+  console.log("PDF browser regression passed: question before solution images, stable idle rendering, no blank frames during zoom/page changes, text selection, scroll position, JPG/PDF switching, mobile 390/320 and desktop.");
 } finally {
   socket?.close(); browser.kill(); await new Promise(resolve => server.close(resolve));
 }

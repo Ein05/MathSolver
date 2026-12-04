@@ -237,8 +237,8 @@ export function createDocumentsView(onSelect) {
     updateControls();
     viewSwitch.hidden = false;
     solutionsButton.disabled = !item.solutions?.length;
-    solutionsButton.textContent = item.solutions?.length ? `Lời giải tay (${item.solutions.length})` : "Chưa có lời giải tay";
-    showMode(item.solutions?.length ? "solutions" : "pdf");
+    solutionsButton.textContent = item.solutions?.length ? `Xem lời giải tay (${item.solutions.length})` : "Chưa có lời giải tay";
+    showMode("pdf");
   }
 
   async function loadPdf(item) {

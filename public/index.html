@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#142347">
   <link rel="icon" href="/favicon.svg?v=20261203-6" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261205-2">
+  <link rel="stylesheet" href="/style.css?v=20261205-3">
   <link rel="stylesheet" href="/pdfjs-text-layer.css?v=20261204-5">
   <script>
     window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script type="module" src="/app.js?v=20261205-2"></script>
+  <script type="module" src="/app.js?v=20261205-3"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
@@ -168,7 +168,7 @@
       <header class="section-heading">
         <p class="eyebrow">Góc đọc và tham khảo</p>
         <h1 id="documents-title">Tài liệu</h1>
-        <p>Chọn bài tập để xem ảnh lời giải tay hoặc mở PDF đề bài. Giáo trình và tài liệu tham khảo cũng có ở đây.</p>
+        <p>Chọn bài để đọc đề PDF. Khi cần, bấm Xem lời giải tay để mở các ảnh đáp án đi kèm.</p>
       </header>
       <div id="pdf-filters" class="pdf-filters" hidden>
         <label class="pdf-search-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span class="visually-hidden">Tìm tài liệu</span><input id="pdf-search" type="search" placeholder="Tìm tài liệu…" autocomplete="off"></label>
@@ -190,8 +190,8 @@
             <a id="pdf-download" class="quiet-button pdf-download" hidden>Tải PDF</a>
           </header>
           <div id="document-view-switch" class="document-view-switch" role="group" aria-label="Nội dung tài liệu" hidden>
-            <button id="document-solutions-button" type="button" aria-pressed="false" aria-controls="solution-gallery">Lời giải tay</button>
-            <button id="document-pdf-button" type="button" aria-pressed="false" aria-controls="pdf-panel">Mở PDF đề bài</button>
+            <button id="document-pdf-button" type="button" aria-pressed="false" aria-controls="pdf-panel">Đề bài (PDF)</button>
+            <button id="document-solutions-button" type="button" aria-pressed="false" aria-controls="solution-gallery">Xem lời giải tay</button>
           </div>
           <div id="solution-gallery" class="solution-gallery" aria-label="Ảnh lời giải tay" hidden></div>
           <div id="pdf-panel">
