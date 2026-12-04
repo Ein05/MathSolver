@@ -1,6 +1,6 @@
 import { readEvents } from "./stream.js?v=20261203-7";
 import { readerHash, parseReaderHash } from "./reader.js?v=20261203-13";
-import { createDocumentsView } from "./documents.js?v=20261204-4";
+import { createDocumentsView } from "./documents.js?v=20261204-5";
 
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
@@ -97,7 +97,7 @@ function renderRoute() {
   const routes = { "#home": "home", "#subjects": "subjects", "#library": "subjects", "#documents": "documents", "#ai-solver": "solver", "#solver": "solver" };
   const documentRoute = parseReaderHash(window.location.hash);
   const validDocument = documentRoute && modules[documentRoute.moduleId]?.documents.some(([, file]) => file === documentRoute.file);
-  const pdfId = /^#documents\/([1-9]\d{0,15})$/.exec(window.location.hash)?.[1];
+  const pdfId = /^#documents\/([a-f0-9]{24})$/.exec(window.location.hash)?.[1];
   const view = validDocument ? "subjects" : pdfId ? "documents" : routes[window.location.hash] || "home";
   const routeKey = validDocument || pdfId ? window.location.hash : view;
   if (renderedRoute === routeKey) return;

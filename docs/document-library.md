@@ -32,7 +32,8 @@ Nhãn **Label** của release asset, nếu được đặt, sẽ là tên hiển
 
 - Worker chỉ đọc PDF đã xuất bản trong release `tai-lieu` của repo đã định sẵn.
 - `/api/documents` trả danh sách tài liệu và phân loại. Catalog được giữ trong bộ nhớ Worker tối đa 5 phút, hoặc 1 phút nếu chưa có tài liệu.
-- `/api/documents/<asset-id>/file` truyền trực tiếp dữ liệu PDF từ GitHub; hỗ trợ range, HEAD và ETag. Luồng này không tải cả PDF vào bộ nhớ Worker và không nhận URL tùy ý từ người dùng.
+- Worker ưu tiên GitHub REST API. Khi gặp giới hạn truy cập 403/429, Worker tuân theo thời gian chờ và lấy danh sách từ phần file công khai của cùng release. Cách dự phòng này phụ thuộc cấu trúc HTML của GitHub; dung lượng hiển thị có thể được làm tròn. Không cần tạo GitHub token.
+- `/api/documents/<document-id>/file` truyền trực tiếp dữ liệu PDF từ GitHub; hỗ trợ range, HEAD và ETag. ID được tạo ổn định từ đường dẫn tải, dùng chung cho cả hai nguồn danh sách. Luồng này không tải cả PDF vào bộ nhớ Worker và không nhận URL tùy ý từ người dùng.
 - PDF.js `6.5.438` tải khi mở PDF, phục vụ đọc tại chỗ, chuyển trang, thu phóng và chọn văn bản. Các file PDF được giữ trên GitHub Releases, thư viện PDF.js tải từ jsDelivr.
 - Khi dịch vụ nguồn hoặc trình đọc bị gián đoạn, giao diện có thao tác thử lại và liên kết tải bản gốc.
 

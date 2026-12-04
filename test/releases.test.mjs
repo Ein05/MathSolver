@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import { createReleaseLibrary } from "../src/release-library.ts";
 
 const origin = "https://mathsolver.test";
@@ -11,6 +12,12 @@ const asset = (id = 42, extra = {}) => ({
 });
 const request = (path = "/api/documents", init) => new Request(`${origin}${path}`, init);
 const release = assets => Response.json({ draft: false, assets });
+const documentId = url => createHash("sha256").update(url).digest("hex").slice(0, 24);
+const pdfId = documentId(asset().browser_download_url);
+const pdfPath = `/api/documents/${pdfId}/file`;
+const fragment = rows => new Response(`<div class="Box Box--condensed"><ul data-view-component="true">${rows}</ul></div>`, { headers: { "Content-Type": "text/html" } });
+const sourceRow = '<li><a href="/Ein05/MathSolver/archive/refs/tags/tai-lieu.zip">Source code (zip)</a></li>';
+const pdfRow = (path = asset().browser_download_url, label = asset().name) => `<li class="Box-row"><div><a href="${path}" rel="nofollow"><span class="text-bold">${label}</span></a></div><div><span class="color-fg-muted">1.21 MB</span><span><relative-time datetime="2026-12-04T00:00:00Z">today</relative-time></span></div></li>`;
 
 test("a missing document release is an honest empty library, cached between requests", async () => {
   let calls = 0;
@@ -39,7 +46,7 @@ test("catalog exposes only uploaded PDFs in the configured repository and releas
   assert.equal(body.documents.length, 1);
   assert.equal(body.documents[0].title, "Giáo trình Đại số tuyến tính");
   assert.equal(body.documents[0].subject, "Đại số tuyến tính");
-  assert.equal(body.documents[0].url, "/api/documents/42/file");
+  assert.equal(body.documents[0].url, pdfPath);
 });
 
 test("filename naming works without labels and includes general documents", async () => {
@@ -73,7 +80,7 @@ test("PDF proxy streams inline bytes and preserves ranges without forwarding vis
       finish = () => controller.close();
     } }), { status: 206, headers: { "Content-Disposition": "attachment", "Content-Range": "bytes 0-11/1234", "Accept-Ranges": "bytes" } });
   });
-  const response = await library.fetch(request("/api/documents/42/file", { headers: { Range: "bytes=0-11", Authorization: "visitor-secret", Cookie: "private" } }));
+  const response = await library.fetch(request(pdfPath, { headers: { Range: "bytes=0-11", Authorization: "visitor-secret", Cookie: "private" } }));
   assert.equal(response.status, 206);
   assert.equal(response.headers.get("Content-Type"), "application/pdf");
   assert.match(response.headers.get("Content-Disposition"), /^inline;/);
@@ -91,11 +98,11 @@ test("unknown assets, unsafe paths and unsupported methods cannot be used as a g
     binaryCalls++;
     return new Response("unexpected");
   });
-  for (const path of ["/api/documents/999/file", "/api/documents/0/file", "/api/documents/https://example.com/file", "/api/documents/42/other"]) {
+  for (const path of ["/api/documents/0123456789abcdef01234567/file", "/api/documents/0/file", "/api/documents/https://example.com/file", "/api/documents/42/other"]) {
     assert.equal((await library.fetch(request(path))).status, 404);
   }
   assert.equal((await library.fetch(request("/api/documents", { method: "POST" }))).status, 405);
-  assert.equal((await library.fetch(request("/api/documents/42/file", { headers: { Range: "bytes=0-1,4-5" } }))).status, 416);
+  assert.equal((await library.fetch(request(pdfPath, { headers: { Range: "bytes=0-1,4-5" } }))).status, 416);
   assert.equal(binaryCalls, 0);
 });
 
@@ -108,7 +115,7 @@ test("HEAD and conditional responses keep metadata without a body", async () => 
   const head = await library.fetch(request("/api/documents", { method: "HEAD" }));
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
-  const conditional = await library.fetch(request("/api/documents/42/file", { headers: { "If-None-Match": '"pdf-v1"' } }));
+  const conditional = await library.fetch(request(pdfPath, { headers: { "If-None-Match": '"pdf-v1"' } }));
   assert.equal(conditional.status, 304);
   assert.equal(conditional.headers.get("ETag"), '"pdf-v1"');
   assert.equal(await conditional.text(), "");
@@ -117,9 +124,9 @@ test("HEAD and conditional responses keep metadata without a body", async () => 
 test("inline PDF filenames support Vietnamese and punctuation without malformed headers", async () => {
   const filename = "linear-algebra__Đại số (O'Reilly).pdf";
   const library = createReleaseLibrary(async url => url.includes("api.github.com") ? release([asset(42, { name: filename })]) : new Response("%PDF-example"));
-  const response = await library.fetch(request("/api/documents/42/file"));
+  const response = await library.fetch(request(pdfPath));
   const disposition = response.headers.get("Content-Disposition");
-  assert.match(disposition, /^inline; filename="document-42.pdf";/);
+  assert.ok(disposition.startsWith(`inline; filename="document-${pdfId}.pdf";`));
   const encodedName = disposition.split("filename*=UTF-8''")[1];
   assert.equal(decodeURIComponent(encodedName), filename);
   assert.ok(encodedName.includes("%27"));
@@ -127,14 +134,105 @@ test("inline PDF filenames support Vietnamese and punctuation without malformed 
 
 test("upstream failures are retryable and do not masquerade as an empty successful catalog", async () => {
   let calls = 0;
-  const library = createReleaseLibrary(async () => ++calls === 1 ? new Response("rate limited", { status: 403 }) : release([asset()]));
+  const library = createReleaseLibrary(async () => ++calls === 1 ? new Response("unavailable", { status: 500 }) : release([asset()]));
   const failed = await library.fetch(request());
   assert.equal(failed.status, 503);
-  assert.equal((await failed.json()).code, "github_http_403");
+  assert.equal((await failed.json()).code, "github_http_500");
   assert.equal((await library.fetch(request())).status, 200);
 });
 
 test("draft releases are not exposed", async () => {
   const library = createReleaseLibrary(async () => Response.json({ draft: true, assets: [asset()] }));
   assert.deepEqual((await (await library.fetch(request())).json()).documents, []);
+});
+
+test("403 and 429 use public release assets with the same document links as REST", async () => {
+  for (const status of [403, 429]) {
+    const calls = [];
+    const library = createReleaseLibrary(async url => {
+      calls.push(url);
+      if (url.includes("api.github.com")) return new Response("rate limited", { status });
+      assert.equal(url, "https://github.com/Ein05/MathSolver/releases/expanded_assets/tai-lieu");
+      return fragment(pdfRow() + sourceRow);
+    });
+    const response = await library.fetch(request());
+    assert.equal(response.status, 200);
+    const documents = (await response.json()).documents;
+    assert.equal(documents.length, 1);
+    assert.equal(documents[0].id, pdfId);
+    assert.equal(documents[0].url, pdfPath);
+    assert.equal(documents[0].title, "giao trinh");
+    assert.equal(documents[0].subject, "Đại số tuyến tính");
+    assert.equal(documents[0].size, Math.round(1.21 * 1048576));
+    assert.equal(calls.length, 2);
+  }
+});
+
+test("public asset labels decode safely while PDF URLs stay restricted to this release", async () => {
+  const filename = "calculus__Đạo-hàm.pdf";
+  const path = `/Ein05/MathSolver/releases/download/tai-lieu/${encodeURIComponent(filename)}`;
+  const library = createReleaseLibrary(async url => url.includes("api.github.com")
+    ? new Response("limited", { status: 403 })
+    : fragment([
+      pdfRow(path, "Đạo hàm &amp; tích phân &#40;A&#41;"),
+      pdfRow("https://evil.test/math.pdf"),
+      pdfRow("/Other/Repo/releases/download/tai-lieu/math.pdf"),
+      pdfRow("/Ein05/MathSolver/releases/download/other/math.pdf"),
+      pdfRow("/Ein05/MathSolver/releases/download/tai-lieu/bad%2Fname.pdf"),
+      pdfRow("/Ein05/MathSolver/releases/download/tai-lieu/math.zip"),
+      sourceRow
+    ].join("")));
+  const documents = (await (await library.fetch(request())).json()).documents;
+  assert.equal(documents.length, 1);
+  assert.equal(documents[0].title, "Đạo hàm & tích phân (A)");
+  assert.equal(documents[0].filename, filename);
+  assert.equal(documents[0].subject, "Giải tích");
+  assert.equal(documents[0].id, documentId(`https://github.com${path}`));
+});
+
+test("a published release without PDFs remains empty when REST is limited", async () => {
+  const library = createReleaseLibrary(async url => url.includes("api.github.com")
+    ? new Response("limited", { status: 403 }) : fragment(sourceRow));
+  const response = await library.fetch(request());
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).documents, []);
+});
+
+test("blocked or unrecognized asset HTML fails visibly instead of hiding documents", async () => {
+  for (const publicResponse of [new Response("blocked", { status: 503 }), new Response("<html>Sign in</html>")]) {
+    const library = createReleaseLibrary(async url => url.includes("api.github.com")
+      ? new Response("limited", { status: 403 }) : publicResponse);
+    assert.equal((await library.fetch(request())).status, 503);
+  }
+});
+
+test("GitHub retry time is honored after the catalog cache expires", async context => {
+  let now = Date.now();
+  context.mock.method(Date, "now", () => now);
+  let apiCalls = 0;
+  let pageCalls = 0;
+  const library = createReleaseLibrary(async url => {
+    if (url.includes("api.github.com")) {
+      apiCalls++;
+      return new Response("limited", { status: 403, headers: { "X-RateLimit-Reset": String(Math.ceil(now / 1000) + 3600) } });
+    }
+    pageCalls++;
+    return fragment(pdfRow());
+  });
+  assert.equal((await library.fetch(request())).status, 200);
+  now += 6 * 60000;
+  assert.equal((await library.fetch(request())).status, 200);
+  assert.equal(apiCalls, 1);
+  assert.equal(pageCalls, 2);
+});
+
+test("unsatisfied PDF ranges preserve the exact upstream size, independent of rounded catalog sizes", async () => {
+  const library = createReleaseLibrary(async url => {
+    if (url.includes("api.github.com")) return new Response("limited", { status: 403 });
+    if (url.includes("expanded_assets")) return fragment(pdfRow());
+    return new Response(null, { status: 416, headers: { "Content-Range": "bytes */1269101" } });
+  });
+  const response = await library.fetch(request(pdfPath, { headers: { Range: "bytes=9999999-" } }));
+  assert.equal(response.status, 416);
+  assert.equal(response.headers.get("Content-Range"), "bytes */1269101");
 });

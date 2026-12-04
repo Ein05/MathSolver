@@ -291,5 +291,5 @@ export function createDocumentsView(onSelect) {
 }
 
 function normalize(value) { return value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"); }
-function fileSize(bytes) { return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`; }
+function fileSize(bytes) { return !bytes ? "Chưa rõ dung lượng" : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`; }
 function destroyTask(task) { if (task && !task.destroyed) void task.destroy().catch(() => {}); }
