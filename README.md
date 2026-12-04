@@ -1,11 +1,11 @@
 # MathSolver
 
-Trợ giảng toán học theo các lĩnh vực dùng RAG: truy xuất đúng phần tài liệu Markdown trước, sau đó yêu cầu Workers AI giải thích dựa trên phần đã truy xuất.
+Trợ giảng toán học theo các lĩnh vực dùng RAG: truy xuất đúng phần tài liệu Markdown, gợi ý để người học tự làm và tăng mức hỗ trợ khi họ gặp khó.
 
 ## Kiến trúc
 
 ```text
-Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI → streaming lời giải + nguồn
+Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI → streaming gợi ý + nguồn → hướng dẫn thêm khi cần
 ```
 
 - `public/knowledge/`: tài liệu nguồn theo từng môn học.
@@ -14,13 +14,18 @@ Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI �
 - `public/stream.js`: bộ đọc SSE dùng chung cho trình duyệt và Worker.
 - `public/reader.js`: liên kết đến bài đọc và mục được trích dẫn trong ứng dụng.
 - Tài liệu được tổ chức theo môn học, có thể đọc trực tiếp và dùng làm ngữ cảnh cho AI.
+- Truy xuất theo từ khóa và cụm từ toán học, ưu tiên tên bài/mục và các cụm đặc trưng trong kho; chọn tối đa bốn đoạn làm ngữ cảnh cho mỗi phản hồi.
 - Nguồn trong chat mở đúng bài đọc tại `/#subjects/<module>/<file>.md`; tải lại trang vẫn giữ bài đang đọc. URL `/knowledge/*.md` cũ tự chuyển vào bài đọc khi mở bằng trình duyệt, còn các yêu cầu tải nội dung vẫn nhận Markdown UTF-8.
 
 ## Hội thoại và phản hồi nhanh
 
-- Câu hỏi, lời giải và nguồn nằm trong một khung chat; chỉ vùng tin nhắn cuộn, ô nhập luôn ở đáy.
+- Mỗi bài mới bắt đầu bằng kiến thức cần dùng, một gợi ý nhỏ, mục tài liệu nên đọc và một câu hỏi để người học tự thử. Chưa đưa ngay lời giải đầy đủ, kể cả với đề bài từ ảnh hoặc tệp.
+- Khi người học chưa hiểu, AI hướng dẫn cụ thể hơn ở bước đang mắc. Chỉ đưa lời giải đầy đủ khi đã hướng dẫn chính bài đó mà họ vẫn bế tắc hoặc đã thử nhưng không làm tiếp được. Bài mới bắt đầu lại từ gợi ý; số lượt chat tự nó không quyết định việc đưa đáp án. Mức hỗ trợ được model lựa chọn theo chỉ dẫn hệ thống và nội dung hội thoại.
+- Khi AI không hoạt động, app vẫn chỉ tài liệu nên đọc và gợi ý cách tiếp cận, không chép nguyên đoạn tài liệu có thể chứa lời giải.
+- Câu hỏi, hướng dẫn và nguồn nằm trong một khung chat; chỉ vùng tin nhắn cuộn, ô nhập luôn ở đáy.
 - Trình duyệt gửi `Accept: text/event-stream` đến `POST /api/ask` để nhận các sự kiện `status`, `sources`, `delta`, `done` hoặc `error`. Client cũ vẫn nhận JSON khi không yêu cầu SSE.
 - Sáu tin nhắn gần nhất được gửi làm ngữ cảnh. Lịch sử chỉ giữ trong bộ nhớ của trang; nút **Chat mới** xóa lịch sử và dừng phản hồi đang chạy.
+- Nội dung đề bài đã đọc từ ảnh hoặc tệp được giữ trong lịch sử để người học có thể hỏi tiếp mà không cần tải lại tệp. Câu hỏi tiếp nối ngắn hoặc báo mắc kẹt dùng các câu hỏi trước đó để truy xuất đúng chủ đề.
 - Worker chuẩn hóa tài liệu một lần, đọc ảnh song song với tải kho kiến thức và lưu tối đa 32 câu trả lời thành công trong bộ nhớ. Tệp đính kèm và hội thoại có lịch sử không dùng bộ đệm câu trả lời.
 - Markdown và công thức được xử lý sau khi nhận đủ phản hồi; MathJax chỉ tải khi thực sự có công thức. Tốc độ sinh nội dung thực tế vẫn phụ thuộc Workers AI và mạng.
 

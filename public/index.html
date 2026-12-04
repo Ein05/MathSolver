@@ -12,7 +12,7 @@
   <script>
     window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script type="module" src="/app.js?v=20261203-13"></script>
+  <script type="module" src="/app.js?v=20261204-1"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
@@ -89,7 +89,7 @@
         <a class="home-path home-path-solver" href="#ai-solver" data-route="solver">
           <span class="home-path-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg></span>
           <h2>Giải bài với AI</h2>
-          <p>Gửi câu hỏi hoặc ảnh đề bài, theo dõi lời giải có nguồn và hỏi tiếp trong cùng một cuộc trò chuyện.</p>
+          <p>Gửi câu hỏi hoặc ảnh đề bài, nhận gợi ý kèm tài liệu và cùng gỡ từng bước khi gặp chỗ khó.</p>
           <span class="home-path-action">Mở khung chat AI</span>
         </a>
       </nav>
@@ -101,7 +101,7 @@
         <div>
           <p class="eyebrow">Cùng gỡ một bài toán</p>
           <h1 id="hero-title">Bạn đưa đề bài. <em>Mình cùng tìm cách giải.</em></h1>
-          <p class="intro">Hỏi tiếp trong cùng cuộc trò chuyện, với lời giải có nguồn.</p>
+          <p class="intro">Bắt đầu bằng gợi ý và tài liệu. Cùng gỡ từng bước khi bạn gặp khó.</p>
         </div>
       </div>
       <div id="ai-solver" class="chat-panel" aria-label="Hội thoại với MathSolver">
@@ -116,7 +116,7 @@
           <div id="chat-empty" class="chat-empty">
             <span class="empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></span>
             <h2>Bạn muốn gỡ bài toán nào?</h2>
-            <p>Gửi đề bài hoặc bắt đầu với một ý tưởng.</p>
+            <p>Mình gợi ý bước đầu, bạn thử làm rồi cùng gỡ chỗ khó.</p>
             <div class="suggestions" aria-label="Câu hỏi gợi ý">
               <button type="button" data-question="Vector độc lập tuyến tính nghĩa là gì?" aria-label="Vector độc lập tuyến tính nghĩa là gì?">
                 <span class="suggestion-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3H3v18h3M18 3h3v18h-3M8 8h1m6 0h1M8 16h1m6 0h1"/></svg></span>

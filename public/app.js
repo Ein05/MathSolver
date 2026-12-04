@@ -385,14 +385,14 @@ function addMessage(role, text) {
 
 function showSources(container, sources = []) {
   container.replaceChildren();
-  for (const source of sources) {
+  for (const [index, source] of sources.entries()) {
     if (typeof source.url !== "string") continue;
     const hash = readerHash(source.url, typeof source.section === "string" ? source.section : "");
     const route = hash && parseReaderHash(hash);
     if (!route || !modules[route.moduleId]?.documents.some(([, file]) => file === route.file)) continue;
     const link = document.createElement("a");
     link.href = hash;
-    link.textContent = `${source.title} · ${source.section}`;
+    link.textContent = `[${index + 1}] ${source.title} · ${source.section}`;
     link.addEventListener("click", event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -420,7 +420,7 @@ form.addEventListener("submit", async event => {
   chatEmpty.hidden = true;
   followLatest = true;
   addMessage("user", displayQuestion);
-  const reply = addMessage("assistant", "Đang chuẩn bị lời giải…");
+  const reply = addMessage("assistant", "Đang chuẩn bị hướng dẫn…");
   reply.content.setAttribute("aria-busy", "true");
   reply.message.classList.add("is-pending");
   input.value = "";
@@ -448,7 +448,7 @@ form.addEventListener("submit", async event => {
     });
     if (!response.ok) {
       const data = await response.json();
-      throw new Error(data.error || "Không thể tạo lời giải lúc này.");
+      throw new Error(data.error || "Không thể tạo hướng dẫn lúc này.");
     }
     if (response.headers.get("Content-Type")?.includes("text/event-stream")) {
       if (!response.body) throw new Error("Không nhận được phản hồi.");
@@ -467,7 +467,7 @@ form.addEventListener("submit", async event => {
         }
         if (event.event === "done") { finalResult = data; completed = true; break; }
       }
-      if (!completed) throw new Error("Kết nối bị gián đoạn trước khi hoàn tất lời giải.");
+      if (!completed) throw new Error("Kết nối bị gián đoạn trước khi hoàn tất phản hồi.");
     } else {
       finalResult = await response.json();
       completed = true;
@@ -479,7 +479,8 @@ form.addEventListener("submit", async event => {
       reply.note.textContent = "Phản hồi chưa hoàn tất do kết nối AI bị gián đoạn. Bạn có thể gửi lại câu hỏi.";
       reply.note.hidden = false;
     } else if (!finalResult.limited) {
-      const userContent = attachment?.kind === "text" ? `${question}\n${attachment.content.slice(0, 1800)}` : displayQuestion;
+      const attachmentText = typeof finalResult.attachmentText === "string" ? finalResult.attachmentText : attachment?.kind === "text" ? attachment.content : "";
+      const userContent = attachmentText ? `${question}\nĐề bài từ tệp: ${attachmentText.slice(0, 1800)}`.trim() : displayQuestion;
       history.push({ role: "user", content: userContent }, { role: "assistant", content: answer });
       if (history.length > 6) history.splice(0, history.length - 6);
     }
@@ -491,7 +492,7 @@ form.addEventListener("submit", async event => {
       : error instanceof TypeError ? "Không thể kết nối lúc này. Hãy kiểm tra mạng và thử gửi lại."
       : error.message;
     reply.note.hidden = false;
-    if (!answer) answer = stopped ? "Bạn có thể gửi một câu hỏi khác khi sẵn sàng." : "Chưa thể nhận lời giải. Hãy thử gửi lại câu hỏi.";
+    if (!answer) answer = stopped ? "Bạn có thể gửi một câu hỏi khác khi sẵn sàng." : "Chưa thể nhận hướng dẫn. Hãy thử gửi lại câu hỏi.";
     if (activeRequest === controller) chatStatus.textContent = stopped ? "Đã dừng" : "Chưa thể trả lời";
   } finally {
     window.clearTimeout(paintTimer);
