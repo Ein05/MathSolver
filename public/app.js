@@ -73,7 +73,6 @@ function navigate(view) {
   if (!hash) return;
   if (window.location.hash !== hash) window.history.pushState(null, "", hash);
   renderRoute();
-  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function renderRoute() {
@@ -83,13 +82,14 @@ function renderRoute() {
   const view = validDocument ? "subjects" : routes[window.location.hash] || "home";
   const routeKey = validDocument ? window.location.hash : view;
   if (renderedRoute === routeKey) return;
+  const previousView = document.body.dataset.view;
   renderedRoute = routeKey;
   if (view === "home") showHomeView();
   if (view === "subjects") showSubjectsView(validDocument ? documentRoute : undefined);
   if (view === "solver") showSolverView();
   setActiveNavigation(view);
   document.title = `${view === "home" ? "Trang chủ" : view === "subjects" ? "Các môn học" : "Giải bài với AI"} · MathSolver`;
-  window.scrollTo({ top: 0, behavior: "instant" });
+  if (previousView !== view) window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function openReader(moduleId, file, section = "") {
@@ -186,21 +186,28 @@ function openModule(moduleId, selectedFile, section) {
     tab.setAttribute("aria-pressed", String(active));
   });
 
-  documentList.innerHTML = "";
   const initialFile = selectedFile || selected.documents[0]?.[1];
-  selected.documents.forEach(([title, file]) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = title;
-    button.addEventListener("click", () => openReader(moduleId, file));
-    documentList.append(button);
-    if (file === initialFile) loadDocument(selected, file, button, section);
-  });
+  if (documentList.dataset.module !== moduleId) {
+    const buttons = selected.documents.map(([title, file]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = title;
+      button.dataset.file = file;
+      button.addEventListener("click", () => openReader(moduleId, file));
+      return button;
+    });
+    documentList.replaceChildren(...buttons);
+    documentList.dataset.module = moduleId;
+  }
+  const button = [...documentList.children].find(item => item.dataset.file === initialFile);
+  if (button) loadDocument(selected, initialFile, button, section);
 }
 
 async function loadDocument(module, file, button, section) {
   const loadId = ++documentLoadId;
   documentList.querySelectorAll("button").forEach(item => item.classList.toggle("active", item === button));
+  // Keep the page height stable while the next document and its formulas load.
+  documentContent.style.minHeight = `${documentContent.getBoundingClientRect().height}px`;
   documentContent.className = "document-content loading";
   documentContent.innerHTML = "";
 
@@ -212,7 +219,9 @@ async function loadDocument(module, file, button, section) {
     documentContent.className = "document-content";
     documentContent.innerHTML = renderMarkdown(markdown);
     await typesetMath(documentContent);
-    if (loadId !== documentLoadId || subjectsView.hidden || !section) return;
+    if (loadId !== documentLoadId) return;
+    documentContent.style.minHeight = "";
+    if (subjectsView.hidden || !section) return;
     const heading = [...documentContent.querySelectorAll("h2, h3")].find(item => item.textContent.trim() === section.trim());
     if (heading) {
       heading.classList.add("source-heading");
@@ -222,6 +231,7 @@ async function loadDocument(module, file, button, section) {
     }
   } catch (error) {
     if (loadId !== documentLoadId) return;
+    documentContent.style.minHeight = "";
     documentContent.className = "document-content";
     documentContent.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
   }
