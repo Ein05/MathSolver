@@ -1,6 +1,6 @@
 import { readEvents } from "./stream.js?v=20261203-7";
 import { readerHash, parseReaderHash } from "./reader.js?v=20261203-13";
-import { createDocumentsView } from "./documents.js?v=20261204-5";
+import { createDocumentsView } from "./documents.js?v=20261205-1";
 
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");

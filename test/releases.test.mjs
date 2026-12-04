@@ -18,6 +18,10 @@ const pdfPath = `/api/documents/${pdfId}/file`;
 const fragment = rows => new Response(`<div class="Box Box--condensed"><ul data-view-component="true">${rows}</ul></div>`, { headers: { "Content-Type": "text/html" } });
 const sourceRow = '<li><a href="/Ein05/MathSolver/archive/refs/tags/tai-lieu.zip">Source code (zip)</a></li>';
 const pdfRow = (path = asset().browser_download_url, label = asset().name) => `<li class="Box-row"><div><a href="${path}" rel="nofollow"><span class="text-bold">${label}</span></a></div><div><span class="color-fg-muted">1.21 MB</span><span><relative-time datetime="2026-12-04T00:00:00Z">today</relative-time></span></div></li>`;
+const solution = (page, stem = "linear-algebra__giao-trinh", extra = {}) => {
+  const name = `${stem}__loi-giai__${page}.jpg`;
+  return asset(100 + Number(page), { name, label: null, browser_download_url: `https://github.com/Ein05/MathSolver/releases/download/tai-lieu/${encodeURIComponent(name)}`, ...extra });
+};
 
 test("a missing document release is an honest empty library, cached between requests", async () => {
   let calls = 0;
@@ -235,4 +239,79 @@ test("unsatisfied PDF ranges preserve the exact upstream size, independent of ro
   const response = await library.fetch(request(pdfPath, { headers: { Range: "bytes=9999999-" } }));
   assert.equal(response.status, 416);
   assert.equal(response.headers.get("Content-Range"), "bytes */1269101");
+});
+
+test("each PDF gets only its own handwritten images, sorted by numeric page rather than upload order", async () => {
+  const other = asset(43, { name: "calculus__bai-2.pdf", label: "Bài 2", browser_download_url: "https://github.com/Ein05/MathSolver/releases/download/tai-lieu/calculus__bai-2.pdf" });
+  const library = createReleaseLibrary(async () => release([
+    solution("10"), solution("02"), solution("01"), asset(), other,
+    solution("01", "calculus__bai-2"), solution("01", "orphan"),
+    solution("00"), solution("03", undefined, { state: "new" }),
+    asset(500, { name: "unrelated-photo.jpg" })
+  ]));
+  const documents = (await (await library.fetch(request())).json()).documents;
+  assert.equal(documents.length, 2);
+  const first = documents.find(item => item.id === pdfId);
+  assert.deepEqual(first.solutions.map(item => item.filename), [solution("01").name, solution("02").name, solution("10").name]);
+  assert.equal(documents.find(item => item.id !== pdfId).solutions.length, 1);
+  assert.equal(first.solutions[0].url, `/api/documents/${pdfId}/solutions/${documentId(solution("01").browser_download_url)}`);
+});
+
+test("REST and the public release page match the same JPEG solutions to the same PDF", async () => {
+  const image = solution("01", "linear-algebra__giao-trinh", {
+    name: "linear-algebra__giao-trinh__loi-giai__01.JPEG",
+    browser_download_url: "https://github.com/Ein05/MathSolver/releases/download/tai-lieu/linear-algebra__giao-trinh__loi-giai__01.JPEG"
+  });
+  const api = createReleaseLibrary(async () => release([asset(), image]));
+  const page = createReleaseLibrary(async url => url.includes("api.github.com")
+    ? new Response("limited", { status: 403 }) : fragment(pdfRow(image.browser_download_url, image.name) + pdfRow() + sourceRow));
+  const fromApi = (await (await api.fetch(request())).json()).documents[0];
+  const fromPage = (await (await page.fetch(request())).json()).documents[0];
+  assert.equal(fromApi.solutions.length, 1);
+  assert.equal(fromPage.solutions.length, 1);
+  assert.equal(fromApi.solutions[0].url, fromPage.solutions[0].url);
+  assert.equal(fromApi.solutions[0].filename, fromPage.solutions[0].filename);
+});
+
+test("solution pairing supports Vietnamese names across Unicode forms", async () => {
+  const filename = "calculus__Đạo-hàm.pdf";
+  const library = createReleaseLibrary(async () => release([
+    asset(42, { name: filename.normalize("NFD") }), solution("01", "calculus__Đạo-hàm")
+  ]));
+  const documents = (await (await library.fetch(request())).json()).documents;
+  assert.equal(documents[0].solutions.length, 1);
+});
+
+test("solution bytes stream as inline JPEG and cannot be fetched through another PDF", async () => {
+  const image = solution("01");
+  const imageId = documentId(image.browser_download_url);
+  const other = asset(44, { name: "other.pdf", browser_download_url: "https://github.com/Ein05/MathSolver/releases/download/tai-lieu/other.pdf" });
+  const otherId = documentId(other.browser_download_url);
+  let binaryCalls = 0;
+  const bytes = new Uint8Array([255, 216, 255, 224, 1, 2, 255, 217]);
+  const library = createReleaseLibrary(async (url, init) => {
+    if (url.includes("api.github.com")) return release([asset(), image, other]);
+    binaryCalls++;
+    assert.equal(url, image.browser_download_url);
+    assert.equal(init.headers.get("Authorization"), null);
+    assert.equal(init.headers.get("Cookie"), null);
+    return new Response(init.method === "HEAD" ? null : bytes, { headers: { "Content-Length": String(bytes.length) } });
+  });
+  assert.equal((await library.fetch(request(`/api/documents/${otherId}/solutions/${imageId}`))).status, 404);
+  assert.equal((await library.fetch(request(`/api/documents/${pdfId}/solutions/${'a'.repeat(24)}`))).status, 404);
+  assert.equal(binaryCalls, 0);
+  const response = await library.fetch(request(`/api/documents/${pdfId}/solutions/${imageId}`, { headers: { Authorization: "secret", Cookie: "secret" } }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Type"), "image/jpeg");
+  assert.match(response.headers.get("Content-Disposition"), /^inline;/);
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
+  const head = await library.fetch(request(`/api/documents/${pdfId}/solutions/${imageId}`, { method: "HEAD" }));
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+});
+
+test("unmatched JPG uploads do not create standalone or empty exercise cards", async () => {
+  const library = createReleaseLibrary(async () => release([solution("01", "missing-pdf")]));
+  assert.deepEqual((await (await library.fetch(request())).json()).documents, []);
 });

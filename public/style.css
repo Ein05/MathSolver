@@ -260,6 +260,35 @@ main { flex: 1; min-width: 0; }
 .pdf-page { position: relative; isolation: isolate; margin: 0 auto; overflow: hidden; background: #fff; box-shadow: 0 3px 14px #14234724; text-align: initial; }
 .pdf-page canvas { display: block; }
 .pdf-page .textLayer { position: absolute; inset: 0; }
+.solution-count { display: inline-block; margin-top: 9px; padding: 3px 7px; border-radius: 5px; background: #edf3d1; color: #35490a; font-size: .75rem; font-weight: 600; }
+.pdf-document.active .solution-count { background: var(--lime); color: var(--navy); }
+.document-view-switch { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 16px 14px; }
+.document-view-switch button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--accent-dark); font: inherit; font-size: .88rem; }
+.document-view-switch button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+.document-view-switch button:disabled { color: var(--muted); cursor: default; opacity: .7; }
+.solution-gallery { height: min(73dvh, 900px); min-height: 380px; overflow: auto; overscroll-behavior: contain; padding: 16px; border-top: 1px solid #d7dfef; background: #e2e7f1; }
+.solution-gallery-note { margin: 0 0 14px; color: #4b5979; font-size: .85rem; }
+.solution-card { margin: 0 0 18px; overflow: hidden; border: 1px solid #c5cee1; border-radius: 9px; background: #fff; box-shadow: 0 3px 12px #1423470a; }
+.solution-card figcaption { padding: 9px 12px; border-bottom: 1px solid #e1e6f2; color: var(--muted); font-size: .8rem; }
+.solution-image-button { position: relative; display: block; width: 100%; min-height: 40px; padding: 0; border: 0; background: #fff; cursor: zoom-in; }
+.solution-image-button img { display: block; width: 100%; height: auto; }
+.solution-image-button::after { content: "Phóng to"; position: absolute; right: 10px; bottom: 10px; padding: 5px 9px; border: 1px solid #c9d3e7; border-radius: 6px; background: #fffffff0; color: var(--navy); font-size: .75rem; opacity: 0; transition: opacity .15s; }
+.solution-image-button:hover::after, .solution-image-button:focus-visible::after { opacity: 1; }
+.solution-image-status { padding: 14px; color: var(--muted); font-size: .9rem; }
+.solution-card > .quiet-button { margin: 0 14px 14px; }
+.solution-dialog { width: min(1100px, calc(100vw - 32px)); max-width: none; max-height: 92dvh; padding: 0; border: 1px solid #bbc9e6; border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 20px 100px #08153755; }
+.solution-dialog[open] { display: flex; flex-direction: column; }
+.solution-dialog::backdrop { background: #0c1737bb; }
+body:has(.solution-dialog[open]) { overflow: hidden; }
+.solution-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.solution-dialog-heading > div { min-width: 0; }
+.solution-dialog-heading h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+.solution-dialog-heading p { margin: 5px 0 0; color: var(--muted); font-size: .8rem; }
+.solution-dialog-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 9px 18px; border-top: 1px solid #e1e6f2; border-bottom: 1px solid #c9d3e7; background: #f6f8ff; }
+.solution-dialog-tools > a { margin-left: auto; text-decoration: none; }
+.solution-dialog-viewport { min-height: 160px; overflow: auto; overscroll-behavior: contain; padding: 16px; background: #e2e7f1; text-align: center; }
+.solution-dialog-viewport img { display: block; height: auto; margin: 0 auto; box-shadow: 0 3px 14px #14234724; }
+.solution-dialog-viewport > p { padding: 30px 14px 10px; color: var(--muted); }
 .loading { background: linear-gradient(100deg, #fff 20%, #e8edff 45%, #fff 70%); background-size: 300% 100%; animation: loading 1.6s infinite; }
 .answer-card.loading { min-height: 230px; }
 @keyframes loading { to { background-position: -150% 0; } }
@@ -359,6 +388,14 @@ main { flex: 1; min-width: 0; }
   .pdf-zoom-label { margin-left: auto; }
   .pdf-stage { height: 67dvh; min-height: 330px; }
   .pdf-library-empty { min-height: 330px; padding: 30px 18px; }
+  .document-view-switch { padding: 0 12px 12px; }
+  .document-view-switch button { padding: 7px 9px; font-size: .83rem; }
+  .solution-gallery { height: 67dvh; min-height: 330px; padding: 10px; }
+  .solution-gallery-note { font-size: .8rem; }
+  .solution-dialog { width: calc(100vw - 16px); max-height: 94dvh; border-radius: 10px; }
+  .solution-dialog-heading { padding: 12px; }
+  .solution-dialog-tools { padding: 8px 10px; gap: 7px; }
+  .solution-dialog-viewport { padding: 10px; }
 }
 
 @media (max-width: 380px) {

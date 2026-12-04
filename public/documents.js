@@ -1,3 +1,5 @@
+import { createSolutionGallery } from "./solution-gallery.js?v=20261205-1";
+
 const PDFJS_BASE = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/";
 let pdfLibrary;
 
@@ -32,11 +34,18 @@ export function createDocumentsView(onSelect) {
   const pageInput = byId("pdf-page-number");
   const pageCount = byId("pdf-page-count");
   const zoom = byId("pdf-zoom");
+  const pdfPanel = byId("pdf-panel");
+  const galleryPanel = byId("solution-gallery");
+  const viewSwitch = byId("document-view-switch");
+  const solutionsButton = byId("document-solutions-button");
+  const pdfButton = byId("document-pdf-button");
+  const gallery = createSolutionGallery();
   let catalog;
   let catalogRequest;
   let selected;
   let pdf;
   let loadingTask;
+  let pdfLoading = false;
   let renderTask;
   let pageNumber = 1;
   let loadVersion = 0;
@@ -46,6 +55,19 @@ export function createDocumentsView(onSelect) {
   let rendering = false;
   let resizeTimer;
   let lastStageWidth = 0;
+  let mode = "pdf";
+
+  function showMode(nextMode) {
+    mode = nextMode;
+    gallery.close();
+    pdfPanel.hidden = mode !== "pdf";
+    galleryPanel.hidden = mode !== "solutions";
+    solutionsButton.setAttribute("aria-pressed", String(mode === "solutions"));
+    pdfButton.setAttribute("aria-pressed", String(mode === "pdf"));
+    if (mode === "solutions") gallery.open(selected);
+    else if (pdf) { if (pageContainer.hidden) void renderPage(); }
+    else if (!pdfLoading) void loadPdf(selected);
+  }
 
   function updateControls() {
     const disabled = !pdf || rendering;
@@ -83,6 +105,12 @@ export function createDocumentsView(onSelect) {
       const detail = document.createElement("span");
       detail.textContent = `${item.subject} · ${fileSize(item.size)}`;
       button.append(label, detail);
+      if (item.solutions?.length) {
+        const badge = document.createElement("small");
+        badge.className = "solution-count";
+        badge.textContent = `${item.solutions.length} ảnh lời giải tay`;
+        button.append(badge);
+      }
       button.addEventListener("click", () => onSelect(item.id));
       return button;
     }));
@@ -114,7 +142,7 @@ export function createDocumentsView(onSelect) {
   }
 
   async function renderPage(preservePosition = false) {
-    if (!pdf || !visible) return;
+    if (!pdf || !visible || mode !== "pdf") return;
     const version = ++renderVersion;
     const currentPdf = pdf;
     const previousScroll = { top: stage.scrollTop / (pageContainer.offsetHeight || 1), left: stage.scrollLeft / (pageContainer.offsetWidth || 1) };
@@ -169,24 +197,36 @@ export function createDocumentsView(onSelect) {
   }
 
   async function selectDocument(item) {
-    if (selected?.id === item.id && pdf) { renderList(); if (pageContainer.hidden) void renderPage(); return; }
-    const version = ++loadVersion;
+    if (selected?.id === item.id) { renderList(); showMode(mode); return; }
+    ++loadVersion;
     ++renderVersion;
     renderTask?.cancel();
     destroyTask(loadingTask);
     destroyTask(pdf?.loadingTask);
     pdf = undefined;
     loadingTask = undefined;
+    pdfLoading = false;
     selected = item;
+    gallery.clear();
     pageNumber = 1;
     zoom.value = "fit";
     title.textContent = item.title;
-    info.textContent = `${item.subject} · PDF · ${fileSize(item.size)}`;
+    info.textContent = `${item.subject} · PDF · ${fileSize(item.size)}${item.solutions?.length ? "" : " · Chưa có ảnh lời giải tay"}`;
     download.href = item.downloadUrl;
     download.hidden = false;
     renderList();
     updateControls();
+    viewSwitch.hidden = false;
+    solutionsButton.disabled = !item.solutions?.length;
+    solutionsButton.textContent = item.solutions?.length ? `Lời giải tay (${item.solutions.length})` : "Chưa có lời giải tay";
+    showMode(item.solutions?.length ? "solutions" : "pdf");
+  }
+
+  async function loadPdf(item) {
+    if (!item) return;
+    const version = ++loadVersion;
     setFeedback("Đang mở tài liệu…");
+    pdfLoading = true;
     try {
       const library = await loadPdfLibrary();
       if (version !== loadVersion || !visible) return;
@@ -200,12 +240,14 @@ export function createDocumentsView(onSelect) {
       if (version !== loadVersion || !visible) { destroyTask(result.loadingTask); return; }
       loadingTask = undefined;
       pdf = result;
-      void renderPage();
+      if (mode === "pdf") void renderPage();
     } catch {
       if (version !== loadVersion || !visible) return;
       loadingTask = undefined;
       updateControls();
-      setFeedback("Chưa mở được PDF. Bạn thử lại hoặc dùng nút Tải về để đọc bản gốc nhé.", true);
+      setFeedback("Chưa mở được PDF. Bạn thử lại hoặc dùng nút Tải PDF để đọc bản gốc nhé.", true);
+    } finally {
+      if (version === loadVersion) pdfLoading = false;
     }
   }
 
@@ -228,9 +270,14 @@ export function createDocumentsView(onSelect) {
         renderTask?.cancel();
         destroyTask(loadingTask);
         loadingTask = undefined;
+        pdfLoading = false;
         destroyTask(pdf?.loadingTask);
         pdf = undefined;
         selected = undefined;
+        gallery.clear();
+        galleryPanel.hidden = true;
+        pdfPanel.hidden = false;
+        viewSwitch.hidden = true;
         rendering = false;
         updateControls();
         renderList();
@@ -255,7 +302,9 @@ export function createDocumentsView(onSelect) {
   search.addEventListener("input", () => { if (catalog) renderList(); });
   subject.addEventListener("change", () => { if (catalog) renderList(); });
   retryCatalog.addEventListener("click", () => { catalog = undefined; void open(selected?.id); });
-  retryPdf.addEventListener("click", () => { if (selected) { const item = selected; selected = undefined; void selectDocument(item); } });
+  retryPdf.addEventListener("click", () => { if (selected) { if (pdf) void renderPage(); else void loadPdf(selected); } });
+  solutionsButton.addEventListener("click", () => { if (selected?.solutions?.length) showMode("solutions"); });
+  pdfButton.addEventListener("click", () => { if (selected) showMode("pdf"); });
   previous.addEventListener("click", () => { if (pdf && pageNumber > 1) { pageNumber--; void renderPage(); } });
   next.addEventListener("click", () => { if (pdf && pageNumber < pdf.numPages) { pageNumber++; void renderPage(); } });
   pageInput.addEventListener("change", () => {
@@ -271,19 +320,21 @@ export function createDocumentsView(onSelect) {
     if (width === lastStageWidth) return;
     lastStageWidth = width;
     clearTimeout(resizeTimer);
-    if (visible && pdf && zoom.value === "fit") resizeTimer = setTimeout(() => { void renderPage(true); }, 120);
+    if (visible && mode === "pdf" && pdf && zoom.value === "fit") resizeTimer = setTimeout(() => { void renderPage(true); }, 120);
   }).observe(stage);
   updateControls();
   return {
     open,
     close() {
       visible = false;
+      gallery.close();
       ++openVersion;
       ++loadVersion;
       ++renderVersion;
       renderTask?.cancel();
       destroyTask(loadingTask);
       loadingTask = undefined;
+      pdfLoading = false;
       rendering = false;
       clearTimeout(resizeTimer);
     }
