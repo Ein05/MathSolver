@@ -55,6 +55,7 @@ export function createDocumentsView(onSelect) {
   let rendering = false;
   let resizeTimer;
   let lastStageWidth = 0;
+  let renderedWidth = 0;
   let mode = "pdf";
 
   function showMode(nextMode) {
@@ -65,7 +66,7 @@ export function createDocumentsView(onSelect) {
     solutionsButton.setAttribute("aria-pressed", String(mode === "solutions"));
     pdfButton.setAttribute("aria-pressed", String(mode === "pdf"));
     if (mode === "solutions") gallery.open(selected);
-    else if (pdf) { if (pageContainer.hidden) void renderPage(); }
+    else if (pdf) { if (pageContainer.hidden || (zoom.value === "fit" && renderedWidth !== stage.clientWidth)) void renderPage(true); }
     else if (!pdfLoading) void loadPdf(selected);
   }
 
@@ -80,11 +81,13 @@ export function createDocumentsView(onSelect) {
     pageCount.textContent = `/ ${pdf?.numPages || "—"}`;
   }
 
-  function setFeedback(text, failed = false) {
+  function setFeedback(text, failed = false, keepPage = false) {
+    const hasPage = keepPage && pageContainer.childElementCount > 0;
     feedback.textContent = text;
-    feedback.hidden = false;
+    feedback.hidden = hasPage && !failed;
     retryPdf.hidden = !failed || !selected;
-    pageContainer.hidden = true;
+    pageContainer.hidden = !hasPage;
+    stage.classList.toggle("has-pdf-page", hasPage);
     stage.setAttribute("aria-busy", failed ? "false" : "true");
   }
 
@@ -143,18 +146,23 @@ export function createDocumentsView(onSelect) {
 
   async function renderPage(preservePosition = false) {
     if (!pdf || !visible || mode !== "pdf") return;
+    const stageWidth = stage.clientWidth;
+    if (!stageWidth) return;
     const version = ++renderVersion;
     const currentPdf = pdf;
+    const currentPage = pageNumber;
+    lastStageWidth = stageWidth;
+    clearTimeout(resizeTimer);
     const previousScroll = { top: stage.scrollTop / (pageContainer.offsetHeight || 1), left: stage.scrollLeft / (pageContainer.offsetWidth || 1) };
     renderTask?.cancel();
     rendering = true;
     updateControls();
-    setFeedback(`Đang mở trang ${pageNumber}…`);
+    setFeedback(`Đang mở trang ${currentPage}…`, false, true);
     try {
-      const page = await currentPdf.getPage(pageNumber);
+      const page = await currentPdf.getPage(currentPage);
       if (version !== renderVersion || !visible) return;
       const original = page.getViewport({ scale: 1 });
-      const scale = zoom.value === "fit" ? Math.max(0.1, (stage.clientWidth - 32) / original.width) : Number(zoom.value);
+      const scale = zoom.value === "fit" ? Math.max(0.1, (stageWidth - 32) / original.width) : Number(zoom.value);
       const viewport = page.getViewport({ scale });
       const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(12000000 / (viewport.width * viewport.height)));
       const canvas = document.createElement("canvas");
@@ -163,34 +171,40 @@ export function createDocumentsView(onSelect) {
       canvas.style.width = `${viewport.width}px`;
       canvas.style.height = `${viewport.height}px`;
       canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", `Trang ${pageNumber} của ${selected.title}`);
+      canvas.setAttribute("aria-label", `Trang ${currentPage} của ${selected.title}`);
       const context = canvas.getContext("2d");
       renderTask = page.render({ canvas, canvasContext: context, viewport, transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
       await renderTask.promise;
       if (version !== renderVersion || !visible) return;
-      pageContainer.style.width = `${viewport.width}px`;
-      pageContainer.style.height = `${viewport.height}px`;
-      pageContainer.style.setProperty("--scale-factor", String(scale));
-      pageContainer.style.setProperty("--total-scale-factor", String(scale * (page.userUnit || 1)));
-      pageContainer.replaceChildren(canvas);
+      const contents = [canvas];
       const library = await loadPdfLibrary();
       if (library.TextLayer) {
         const layer = document.createElement("div");
         layer.className = "textLayer";
-        pageContainer.append(layer);
+        layer.style.setProperty("--scale-factor", String(scale));
+        layer.style.setProperty("--total-scale-factor", String(scale * (page.userUnit || 1)));
         const text = await page.getTextContent();
         if (version !== renderVersion || !visible) return;
         await new library.TextLayer({ textContentSource: text, container: layer, viewport }).render();
+        contents.push(layer);
       }
       if (version !== renderVersion || !visible) return;
+      // Keep the current canvas visible until its full replacement is ready.
+      pageContainer.style.width = `${viewport.width}px`;
+      pageContainer.style.height = `${viewport.height}px`;
+      pageContainer.style.setProperty("--scale-factor", String(scale));
+      pageContainer.style.setProperty("--total-scale-factor", String(scale * (page.userUnit || 1)));
+      pageContainer.replaceChildren(...contents);
+      renderedWidth = stageWidth;
       feedback.hidden = true;
       retryPdf.hidden = true;
       pageContainer.hidden = false;
+      stage.classList.add("has-pdf-page");
       stage.setAttribute("aria-busy", "false");
       stage.scrollTo({ top: preservePosition ? previousScroll.top * viewport.height : 0, left: preservePosition ? previousScroll.left * viewport.width : 0, behavior: "instant" });
     } catch (error) {
       if (version !== renderVersion || !visible || error.name === "RenderingCancelledException") return;
-      setFeedback("Chưa hiển thị được trang PDF. Bạn thử lại hoặc tải bản gốc nhé.", true);
+      setFeedback("Chưa hiển thị được trang PDF. Bạn thử lại hoặc tải bản gốc nhé.", true, true);
     } finally {
       if (version === renderVersion) { rendering = false; updateControls(); }
     }
@@ -206,6 +220,11 @@ export function createDocumentsView(onSelect) {
     pdf = undefined;
     loadingTask = undefined;
     pdfLoading = false;
+    rendering = false;
+    renderedWidth = 0;
+    pageContainer.replaceChildren();
+    pageContainer.hidden = true;
+    stage.classList.remove("has-pdf-page");
     selected = item;
     gallery.clear();
     pageNumber = 1;
@@ -317,7 +336,7 @@ export function createDocumentsView(onSelect) {
   zoom.addEventListener("change", () => { void renderPage(true); });
   new ResizeObserver(() => {
     const width = stage.clientWidth;
-    if (width === lastStageWidth) return;
+    if (!width || width === lastStageWidth) return;
     lastStageWidth = width;
     clearTimeout(resizeTimer);
     if (visible && mode === "pdf" && pdf && zoom.value === "fit") resizeTimer = setTimeout(() => { void renderPage(true); }, 120);

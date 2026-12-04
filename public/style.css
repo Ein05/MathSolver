@@ -255,8 +255,10 @@ main { flex: 1; min-width: 0; }
 .pdf-pagination button:disabled { opacity: .4; cursor: default; }
 .pdf-pagination input { width: 48px; height: 33px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; text-align: center; }
 .pdf-zoom-label select { height: 33px; padding-block: 4px; font-size: .83rem; }
-.pdf-stage { height: min(73dvh, 900px); min-height: 380px; overflow: auto; overscroll-behavior: contain; padding: 16px; background: #e2e7f1; text-align: center; }
+.pdf-stage { position: relative; height: min(73dvh, 900px); min-height: 380px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding: 16px; background: #e2e7f1; text-align: center; }
 .pdf-feedback { max-width: 430px; margin: 90px auto 18px; color: #4b5979; font-size: .95rem; }
+.pdf-stage.has-pdf-page .pdf-feedback { position: absolute; z-index: 2; top: 12px; right: 12px; left: 12px; margin: 0 auto; padding: 10px 14px; border: 1px solid #c9d3e7; border-radius: 8px; background: #fff; box-shadow: 0 3px 14px #14234724; }
+.pdf-stage.has-pdf-page > #pdf-retry { position: absolute; z-index: 2; top: 88px; left: 50%; transform: translateX(-50%); }
 .pdf-page { position: relative; isolation: isolate; margin: 0 auto; overflow: hidden; background: #fff; box-shadow: 0 3px 14px #14234724; text-align: initial; }
 .pdf-page canvas { display: block; }
 .pdf-page .textLayer { position: absolute; inset: 0; }

@@ -64,4 +64,6 @@ Release có hai bài mẫu để kiểm tra toàn bộ luồng:
 - PDF.js `6.5.438` tải khi mở PDF, phục vụ đọc tại chỗ, chuyển trang, thu phóng và chọn văn bản. Các file PDF được giữ trên GitHub Releases, thư viện PDF.js tải từ jsDelivr.
 - Khi dịch vụ nguồn hoặc trình đọc bị gián đoạn, giao diện có thao tác thử lại và liên kết tải bản gốc.
 
+Kiểm tra hồi quy phần hiển thị PDF bằng `npm run test:pdf-browser`. Bài kiểm tra dùng PDF hai trang cục bộ và Chrome/Chromium/Edge chạy ẩn, đo việc vẽ lại khi đứng yên, chớp trắng khi thu phóng/đổi trang, giữ vị trí cuộn và giao diện 390/320 px. Có thể đặt `MATHSOLVER_BROWSER` nếu trình duyệt ở đường dẫn khác; cần kết nối CDN để tải PDF.js. File mẫu trong bài kiểm tra này không được đăng lên release.
+
 Giới hạn GitHub hiện tại: mỗi release asset dưới 2 GiB. Xem <https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases>. Với PDF lớn, thời gian tải và khả năng mở còn phụ thuộc kết nối và bộ nhớ thiết bị đọc.
