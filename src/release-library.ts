@@ -12,7 +12,7 @@ type Document = { id: string; title: string; subject: string; filename: string; 
 type Catalog = { documents: Document[]; releaseUrl: string };
 
 /** Only public PDFs published in this project's document release are served. */
-export function createReleaseLibrary(fetcher: typeof fetch = fetch) {
+export function createReleaseLibrary(fetcher: typeof fetch = globalThis.fetch.bind(globalThis)) {
   let cached: { catalog: Catalog; expires: number } | undefined;
   let pending: Promise<Catalog> | undefined;
 
@@ -25,9 +25,9 @@ export function createReleaseLibrary(fetcher: typeof fetch = fetch) {
       });
       let documents: Document[] = [];
       if (response.status !== 404) {
-        if (!response.ok) throw new Error("Release service unavailable");
+        if (!response.ok) throw new LibraryError(`github_http_${response.status}`);
         const release = await response.json() as { draft?: boolean; assets?: ReleaseAsset[] };
-        if (!Array.isArray(release.assets)) throw new Error("Invalid release catalog");
+        if (!Array.isArray(release.assets)) throw new LibraryError("invalid_catalog");
         if (!release.draft) documents = release.assets.flatMap(asset => {
           if (!Number.isSafeInteger(asset.id) || asset.id <= 0 || typeof asset.name !== "string" || !/\.pdf$/i.test(asset.name) || asset.state !== "uploaded" || !Number.isSafeInteger(asset.size) || asset.size <= 0) return [];
           let download: URL;
@@ -81,11 +81,21 @@ export function createReleaseLibrary(fetcher: typeof fetch = fetch) {
           if (value) headers.set(name, value);
         }
         return new Response(request.method === "HEAD" || upstream.status === 304 ? null : upstream.body, { status: upstream.status, headers });
-      } catch {
-        return json({ error: "Thư viện đang tạm gián đoạn. Bạn thử tải lại sau nhé." }, 503);
+      } catch (error) {
+        const reason = error instanceof LibraryError ? error.code
+          : error instanceof Error && /illegal invocation/i.test(error.message) ? "fetch_binding"
+          : error instanceof Error && /timeout|timed out/i.test(error.message) ? "source_timeout"
+          : "source_connection";
+        console.warn("mathsolver.library_failure", { reason });
+        return json({ error: "Thư viện đang tạm gián đoạn. Bạn thử tải lại sau nhé.", code: reason }, 503);
       }
     }
   };
+}
+
+class LibraryError extends Error {
+  readonly code: string;
+  constructor(code: string) { super(code); this.code = code; }
 }
 
 function json(data: unknown, status: number, headers: Record<string, string> = {}): Response {

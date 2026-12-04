@@ -128,7 +128,9 @@ test("inline PDF filenames support Vietnamese and punctuation without malformed 
 test("upstream failures are retryable and do not masquerade as an empty successful catalog", async () => {
   let calls = 0;
   const library = createReleaseLibrary(async () => ++calls === 1 ? new Response("rate limited", { status: 403 }) : release([asset()]));
-  assert.equal((await library.fetch(request())).status, 503);
+  const failed = await library.fetch(request());
+  assert.equal(failed.status, 503);
+  assert.equal((await failed.json()).code, "github_http_403");
   assert.equal((await library.fetch(request())).status, 200);
 });
 
