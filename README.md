@@ -13,6 +13,8 @@ Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI �
 - `public/`: giao diện tĩnh.
 - `public/stream.js`: bộ đọc SSE dùng chung cho trình duyệt và Worker.
 - `public/reader.js`: liên kết đến bài đọc và mục được trích dẫn trong ứng dụng.
+- `public/documents.js`: trình đọc PDF trong trang **Tài liệu**; lấy file từ GitHub Releases qua `src/release-library.ts`.
+- [Cách đăng tài liệu PDF](docs/document-library.md): tải PDF vào release `tai-lieu`; thư viện tự đồng bộ, người học đọc tại chỗ hoặc tải về.
 - Tài liệu được tổ chức theo môn học, có thể đọc trực tiếp và dùng làm ngữ cảnh cho AI.
 - Truy xuất theo từ khóa và cụm từ toán học, ưu tiên tên bài/mục và các cụm đặc trưng trong kho; chọn tối đa bốn đoạn làm ngữ cảnh cho mỗi phản hồi.
 - Nguồn trong chat mở đúng bài đọc tại `/#subjects/<module>/<file>.md`; tải lại trang vẫn giữ bài đang đọc. URL `/knowledge/*.md` cũ tự chuyển vào bài đọc khi mở bằng trình duyệt, còn các yêu cầu tải nội dung vẫn nhận Markdown UTF-8.

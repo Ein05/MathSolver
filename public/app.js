@@ -1,11 +1,13 @@
 import { readEvents } from "./stream.js?v=20261203-7";
 import { readerHash, parseReaderHash } from "./reader.js?v=20261203-13";
+import { createDocumentsView } from "./documents.js?v=20261204-4";
 
 const form = document.querySelector("#ask-form");
 const input = document.querySelector("#question");
 const homeView = document.querySelector("#home");
 const solverView = document.querySelector("#solver");
 const subjectsView = document.querySelector("#subjects");
+const documentsView = document.querySelector("#documents");
 const chatMessages = document.querySelector("#chat-messages");
 const chatEmpty = document.querySelector("#chat-empty");
 const chatStatus = document.querySelector("#chat-status");
@@ -32,7 +34,7 @@ let followLatest = true;
 let mathReady;
 const history = [];
 let renderedRoute;
-const routeHashes = { home: "#home", subjects: "#subjects", solver: "#ai-solver" };
+const routeHashes = { home: "#home", subjects: "#subjects", documents: "#documents", solver: "#ai-solver" };
 
 function setActiveNavigation(section) {
   primaryLinks.forEach(link => {
@@ -44,6 +46,8 @@ function setActiveNavigation(section) {
 }
 
 function showHomeView() {
+  documentsView.hidden = true;
+  documentLibrary.close();
   subjectsView.hidden = true;
   library.hidden = true;
   solverView.hidden = true;
@@ -52,6 +56,8 @@ function showHomeView() {
 }
 
 function showSubjectsView(documentRoute) {
+  documentsView.hidden = true;
+  documentLibrary.close();
   homeView.hidden = true;
   solverView.hidden = true;
   subjectsView.hidden = false;
@@ -61,11 +67,23 @@ function showSubjectsView(documentRoute) {
 }
 
 function showSolverView() {
+  documentsView.hidden = true;
+  documentLibrary.close();
   subjectsView.hidden = true;
   library.hidden = true;
   homeView.hidden = true;
   solverView.hidden = false;
   document.body.dataset.view = "solver";
+}
+
+function showDocumentsView(id) {
+  homeView.hidden = true;
+  subjectsView.hidden = true;
+  library.hidden = true;
+  solverView.hidden = true;
+  documentsView.hidden = false;
+  document.body.dataset.view = "documents";
+  void documentLibrary.open(id);
 }
 
 function navigate(view) {
@@ -76,19 +94,21 @@ function navigate(view) {
 }
 
 function renderRoute() {
-  const routes = { "#home": "home", "#subjects": "subjects", "#library": "subjects", "#ai-solver": "solver", "#solver": "solver" };
+  const routes = { "#home": "home", "#subjects": "subjects", "#library": "subjects", "#documents": "documents", "#ai-solver": "solver", "#solver": "solver" };
   const documentRoute = parseReaderHash(window.location.hash);
   const validDocument = documentRoute && modules[documentRoute.moduleId]?.documents.some(([, file]) => file === documentRoute.file);
-  const view = validDocument ? "subjects" : routes[window.location.hash] || "home";
-  const routeKey = validDocument ? window.location.hash : view;
+  const pdfId = /^#documents\/([1-9]\d{0,15})$/.exec(window.location.hash)?.[1];
+  const view = validDocument ? "subjects" : pdfId ? "documents" : routes[window.location.hash] || "home";
+  const routeKey = validDocument || pdfId ? window.location.hash : view;
   if (renderedRoute === routeKey) return;
   const previousView = document.body.dataset.view;
   renderedRoute = routeKey;
   if (view === "home") showHomeView();
   if (view === "subjects") showSubjectsView(validDocument ? documentRoute : undefined);
   if (view === "solver") showSolverView();
+  if (view === "documents") showDocumentsView(pdfId);
   setActiveNavigation(view);
-  document.title = `${view === "home" ? "Trang chủ" : view === "subjects" ? "Các môn học" : "Giải bài với AI"} · MathSolver`;
+  document.title = `${{ home: "Trang chủ", subjects: "Các môn học", documents: "Tài liệu", solver: "Giải bài với AI" }[view]} · MathSolver`;
   if (previousView !== view) window.scrollTo({ top: 0, behavior: "instant" });
 }
 
@@ -166,6 +186,11 @@ document.querySelectorAll("[data-nav], [data-route]").forEach(link => link.addEv
 }));
 
 document.querySelector("#library-close").addEventListener("click", () => navigate("home"));
+const documentLibrary = createDocumentsView(id => {
+  const hash = `#documents/${id}`;
+  if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+  renderRoute();
+});
 window.addEventListener("popstate", renderRoute);
 window.addEventListener("hashchange", renderRoute);
 renderRoute();

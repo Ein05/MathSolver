@@ -8,11 +8,12 @@
   <meta name="theme-color" content="#142347">
   <link rel="icon" href="/favicon.svg?v=20261203-6" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261204-2">
+  <link rel="stylesheet" href="/style.css?v=20261204-4">
+  <link rel="stylesheet" href="/pdfjs-text-layer.css?v=20261204-4">
   <script>
     window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script type="module" src="/app.js?v=20261204-3"></script>
+  <script type="module" src="/app.js?v=20261204-4"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
@@ -33,6 +34,10 @@
       <a class="primary-link" href="#ai-solver" data-nav="solver">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>
         <span>Giải bài với AI</span>
+      </a>
+      <a class="primary-link" href="#documents" data-nav="documents">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8M8 17h5"/></svg>
+        <span>Tài liệu</span>
       </a>
     </nav>
     <div class="sidebar-note">
@@ -156,6 +161,48 @@
         </div>
         <p id="composer-hint" class="composer-hint">Enter để gửi <span>·</span> Shift + Enter để xuống dòng</p>
       </form>
+      </div>
+    </section>
+
+    <section id="documents" class="documents-section" hidden aria-labelledby="documents-title">
+      <header class="section-heading">
+        <p class="eyebrow">Góc đọc và tham khảo</p>
+        <h1 id="documents-title">Tài liệu</h1>
+        <p>Giáo trình, bài tập và tài liệu tham khảo. Chọn một tài liệu để đọc ngay tại đây.</p>
+      </header>
+      <div id="pdf-filters" class="pdf-filters" hidden>
+        <label class="pdf-search-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span class="visually-hidden">Tìm tài liệu</span><input id="pdf-search" type="search" placeholder="Tìm tài liệu…" autocomplete="off"></label>
+        <label class="pdf-subject-label"><span class="visually-hidden">Lọc theo môn học</span><select id="pdf-subject"><option value="">Tất cả môn học</option></select></label>
+      </div>
+      <p id="pdf-catalog-status" class="pdf-catalog-status" role="status">Đang tải thư viện tài liệu…</p>
+      <button id="pdf-catalog-retry" class="quiet-button" type="button" hidden>Thử lại</button>
+      <div id="pdf-library-empty" class="pdf-library-empty" hidden>
+        <span class="pdf-empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M28 6H12a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4V18ZM28 6v12h12M16 25h16M16 32h10"/></svg></span>
+        <h2>Thư viện đang được bổ sung</h2>
+        <p>Trong lúc chờ tài liệu mới, bạn có thể khám phá các bài đọc theo môn học.</p>
+        <a class="quiet-button" href="#subjects" data-route="subjects">Khám phá các môn học</a>
+      </div>
+      <div id="pdf-workspace" class="pdf-workspace" hidden>
+        <nav id="pdf-document-list" class="pdf-document-list" aria-label="Danh sách tài liệu"></nav>
+        <article class="pdf-reader" aria-labelledby="pdf-title">
+          <header class="pdf-reader-heading">
+            <div><h2 id="pdf-title">Chọn tài liệu để bắt đầu</h2><p id="pdf-info"></p></div>
+            <a id="pdf-download" class="quiet-button pdf-download" hidden>Tải về</a>
+          </header>
+          <div class="pdf-toolbar" aria-label="Điều khiển đọc PDF">
+            <div class="pdf-pagination">
+              <button id="pdf-previous" type="button" aria-label="Trang trước" title="Trang trước">Trước</button>
+              <label><span class="visually-hidden">Trang hiện tại</span><input id="pdf-page-number" type="number" min="1" value="1" inputmode="numeric"></label><span id="pdf-page-count">/ —</span>
+              <button id="pdf-next" type="button" aria-label="Trang tiếp" title="Trang tiếp">Sau</button>
+            </div>
+            <label class="pdf-zoom-label"><span class="visually-hidden">Thu phóng</span><select id="pdf-zoom"><option value="fit">Vừa chiều ngang</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+          </div>
+          <div id="pdf-stage" class="pdf-stage" aria-busy="false">
+            <p id="pdf-feedback" class="pdf-feedback" role="status">Chọn một tài liệu ở danh sách để bắt đầu đọc.</p>
+            <button id="pdf-retry" class="quiet-button" type="button" hidden>Thử mở lại</button>
+            <div id="pdf-page" class="pdf-page" hidden></div>
+          </div>
+        </article>
       </div>
     </section>
 

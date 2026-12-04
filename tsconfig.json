@@ -6,6 +6,7 @@
     "lib": ["ES2022", "WebWorker"],
     "strict": true,
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["src"]

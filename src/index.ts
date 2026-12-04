@@ -1,5 +1,6 @@
 import { readEvents } from "../public/stream.js";
 import { readerHash } from "../public/reader.js";
+import { createReleaseLibrary } from "./release-library.ts";
 
 interface Env {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
@@ -53,10 +54,12 @@ const documentPaths = new Set<string>(documents.map(([module, _title, file]) => 
 
 let knowledge: Promise<Chunk[]> | undefined;
 const answerCache = new Map<string, Answer>();
+const releaseLibrary = createReleaseLibrary();
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/api/documents" || url.pathname.startsWith("/api/documents/")) return releaseLibrary.fetch(request);
     if (url.pathname === "/api/ask" && request.method === "POST") return answer(request, env);
     if (url.pathname.startsWith("/api/")) return json({ error: "Không tìm thấy API." }, 404);
     if (url.pathname.startsWith("/knowledge/") && url.pathname.endsWith(".md")) {
