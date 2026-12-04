@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#142347">
   <link rel="icon" href="/favicon.svg?v=20261203-6" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
-  <link rel="stylesheet" href="/style.css?v=20261203-13">
+  <link rel="stylesheet" href="/style.css?v=20261204-2">
   <script>
     window.MathJax = { startup: { typeset: false }, tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]], displayMath: [["$$", "$$"], ["\\[", "\\]"]] } };
   </script>
-  <script type="module" src="/app.js?v=20261204-1"></script>
+  <script type="module" src="/app.js?v=20261204-2"></script>
 </head>
 <body data-view="home">
   <aside class="sidebar">
@@ -136,7 +136,7 @@
       <form id="ask-form" class="ask-box">
         <div class="composer-surface">
         <label class="visually-hidden" for="question">Nhập tin nhắn</label>
-        <textarea id="question" rows="1" maxlength="1000" placeholder="Nhập câu hỏi hoặc dán đề bài vào đây…" aria-describedby="composer-hint"></textarea>
+        <textarea id="question" rows="1" maxlength="1000" placeholder="Nhập câu hỏi…" aria-describedby="composer-hint"></textarea>
         <div id="attachment-preview" class="attachment-preview" hidden>
           <img id="attachment-thumbnail" alt="Ảnh đính kèm xem trước" hidden>
           <span id="attachment-file-icon" class="attachment-file-icon" aria-hidden="true">TXT</span>
@@ -146,11 +146,10 @@
         <p id="attachment-error" class="attachment-error" hidden></p>
         <div class="ask-actions">
           <div class="attachment-tools">
-            <label id="attachment-label" class="attachment-button" for="attachment-input" role="button" tabindex="0">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l9-9m-6 12 8-8"/></svg> Thêm tệp
+            <label id="attachment-label" class="attachment-button" for="attachment-input" role="button" tabindex="0" title="Thêm ảnh hoặc tài liệu (PNG, JPG, WebP, TXT, MD)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l9-9m-6 12 8-8"/></svg><span class="visually-hidden">Thêm tệp</span>
             </label>
             <input id="attachment-input" type="file" accept="image/png,image/jpeg,image/webp,text/plain,text/markdown,.md">
-            <small>PNG, JPG, WebP, TXT hoặc MD</small>
           </div>
           <button type="submit" aria-label="Gửi tin nhắn">Gửi</button>
         </div>

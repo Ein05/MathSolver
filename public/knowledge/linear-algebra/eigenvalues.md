@@ -1,11 +1,15 @@
 # Trị riêng và vector riêng
 
 ## Ý tưởng cốt lõi
+> Gợi ý bắt đầu: Hãy nhìn vào $Av=\lambda v$: vector $v\ne0$ giữ nguyên phương sau phép biến đổi, còn $\lambda$ là hệ số co giãn. Bạn đang muốn hiểu ý nghĩa của trị riêng hay tìm trị riêng cho một ma trận cụ thể?
+
 Vector riêng $v\ne0$ của ma trận $A$ là hướng không bị xoay khỏi chính nó: $Av=\lambda v$. Trị riêng $\lambda$ cho biết hướng đó bị co giãn bao nhiêu; $\lambda<0$ còn đảo chiều, $\lambda=0$ làm hướng đó sụp về 0.
 
 Phần lớn vector đổi cả độ dài lẫn hướng sau phép biến đổi. Vector riêng đặc biệt vì biến đổi phức tạp trở thành phép nhân với một số trên hướng đó.
 
 ## Cách tìm trị riêng
+> Gợi ý bắt đầu: Để tìm trị riêng của ma trận vuông $A$, hãy bắt đầu bằng việc lập $A-\lambda I$: trừ $\lambda$ ở các phần tử trên đường chéo chính, giữ nguyên các phần tử còn lại. Sau đó ta sẽ xét điều kiện $\det(A-\lambda I)=0$. Bạn gửi ma trận $A$ hoặc thử viết $A-\lambda I$ trước nhé.
+
 Từ $Av=\lambda v$, chuyển vế được $(A-\lambda I)v=0$. Muốn có nghiệm $v\ne0$, ma trận $A-\lambda I$ phải không khả nghịch, nên $\det(A-\lambda I)=0$. Đây là phương trình đặc trưng.
 
 Sau khi tìm được $\lambda$, giải hệ $(A-\lambda I)v=0$ để tìm không gian riêng tương ứng. Không lấy vector 0 vì nó thỏa mọi giá trị $\lambda$ và không xác định một hướng.

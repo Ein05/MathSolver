@@ -22,11 +22,13 @@ Câu hỏi + lịch sử gần nhất → truy xuất Markdown → Workers AI �
 - Mỗi bài mới bắt đầu bằng kiến thức cần dùng, một gợi ý nhỏ, mục tài liệu nên đọc và một câu hỏi để người học tự thử. Chưa đưa ngay lời giải đầy đủ, kể cả với đề bài từ ảnh hoặc tệp.
 - Khi người học chưa hiểu, AI hướng dẫn cụ thể hơn ở bước đang mắc. Chỉ đưa lời giải đầy đủ khi đã hướng dẫn chính bài đó mà họ vẫn bế tắc hoặc đã thử nhưng không làm tiếp được. Bài mới bắt đầu lại từ gợi ý; số lượt chat tự nó không quyết định việc đưa đáp án. Mức hỗ trợ được model lựa chọn theo chỉ dẫn hệ thống và nội dung hội thoại.
 - Khi AI không hoạt động, app vẫn chỉ tài liệu nên đọc và gợi ý cách tiếp cận, không chép nguyên đoạn tài liệu có thể chứa lời giải.
+- Có thể viết `> Gợi ý bắt đầu: ...` trong một mục Markdown để chuẩn bị gợi ý ngắn đã biên soạn cho mục đó. Khi AI gián đoạn, app dùng gợi ý này và ghi rõ nguồn; hội thoại vẫn giữ đề bài để hỏi tiếp.
 - Câu hỏi, hướng dẫn và nguồn nằm trong một khung chat; chỉ vùng tin nhắn cuộn, ô nhập luôn ở đáy.
 - Trình duyệt gửi `Accept: text/event-stream` đến `POST /api/ask` để nhận các sự kiện `status`, `sources`, `delta`, `done` hoặc `error`. Client cũ vẫn nhận JSON khi không yêu cầu SSE.
 - Sáu tin nhắn gần nhất được gửi làm ngữ cảnh. Lịch sử chỉ giữ trong bộ nhớ của trang; nút **Chat mới** xóa lịch sử và dừng phản hồi đang chạy.
 - Nội dung đề bài đã đọc từ ảnh hoặc tệp được giữ trong lịch sử để người học có thể hỏi tiếp mà không cần tải lại tệp. Câu hỏi tiếp nối ngắn hoặc báo mắc kẹt dùng các câu hỏi trước đó để truy xuất đúng chủ đề.
 - Worker chuẩn hóa tài liệu một lần, đọc ảnh song song với tải kho kiến thức và lưu tối đa 32 câu trả lời thành công trong bộ nhớ. Tệp đính kèm và hội thoại có lịch sử không dùng bộ đệm câu trả lời.
+- GLM được cấu hình `chat_template_kwargs.enable_thinking: false` và giới hạn 1.200 token để ưu tiên nội dung hướng dẫn hiển thị. Phản hồi lỗi có `limitedReason`; log `mathsolver.ai_failure` chỉ ghi loại lỗi/model/mã nhà cung cấp, không ghi câu hỏi hay tệp.
 - Markdown và công thức được xử lý sau khi nhận đủ phản hồi; MathJax chỉ tải khi thực sự có công thức. Tốc độ sinh nội dung thực tế vẫn phụ thuộc Workers AI và mạng.
 
 ## Chạy local

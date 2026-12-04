@@ -6,10 +6,11 @@ interface Env {
   AI: { run(model: string, input: unknown): Promise<unknown> };
 }
 
-type Chunk = { title: string; section: string; text: string; url: string; heading: string; searchable: string };
+type Chunk = { title: string; section: string; text: string; hint?: string; url: string; heading: string; searchable: string };
 type Attachment = { name: string; type: string; kind: "image" | "text"; content: string };
 type Message = { role: "user" | "assistant"; content: string };
-type Answer = { answer: string; sources: Array<{ title: string; section: string; url: string }>; attachmentText?: string; limited?: boolean; interrupted?: boolean };
+type FailureReason = "empty" | "length" | "interrupted" | "quota" | "capacity" | "unavailable";
+type Answer = { answer: string; sources: Array<{ title: string; section: string; url: string }>; attachmentText?: string; limited?: boolean; interrupted?: boolean; limitedReason?: FailureReason };
 type Emit = (event: string, data: unknown) => void;
 
 const MODEL = "@cf/zai-org/glm-4.7-flash";
@@ -153,6 +154,7 @@ async function generateAnswer(question: string, attachment: Attachment | undefin
   let generated = "";
   let limited = false;
   let interrupted = false;
+  let limitedReason: FailureReason | undefined;
   emit?.("status", { text: hasTutorReply ? "Đang soạn hướng dẫn tiếp theo…" : "Đang soạn gợi ý đầu tiên…" });
   try {
     const result = await env.AI.run(MODEL, {
@@ -162,7 +164,9 @@ async function generateAnswer(question: string, attachment: Attachment | undefin
         { role: "user", content: `NGỮ CẢNH:\n${context}\n\nCÂU HỎI: ${promptQuestion}` }
       ],
       temperature: 0.25,
-      max_completion_tokens: 900,
+      // GLM enables thinking by default; reserve this short response budget for visible guidance.
+      chat_template_kwargs: { enable_thinking: false },
+      max_completion_tokens: 1200,
       stream: Boolean(emit)
     });
     signal?.throwIfAborted();
@@ -174,26 +178,31 @@ async function generateAnswer(question: string, attachment: Attachment | undefin
           response?: string; done?: boolean; error?: unknown;
           choices?: Array<{ delta?: { content?: string }; finish_reason?: string | null }>;
         };
-        if (data.error || event.event === "error") throw new Error("AI stream failed");
+        if (data.error || event.event === "error") throw new GenerationError("unavailable");
         const delta = data.choices?.[0]?.delta?.content ?? data.response ?? "";
         if (delta) { generated += delta; emit?.("delta", { text: delta }); }
-        if (data.choices?.[0]?.finish_reason === "length") throw new Error("AI token budget reached");
+        if (data.choices?.[0]?.finish_reason === "length") throw new GenerationError("length");
         if (data.done || data.choices?.[0]?.finish_reason) finished = true;
       }
-      if (!finished) throw new Error("AI stream ended early");
+      if (!finished) throw new GenerationError("interrupted");
     } else {
-      const data = result as { response?: string; choices?: Array<{ message?: { content?: string } }> };
+      const data = result as { response?: string; choices?: Array<{ message?: { content?: string }; finish_reason?: string }> };
       generated = data.response ?? data.choices?.[0]?.message?.content ?? "";
+      if (data.choices?.[0]?.finish_reason === "length") throw new GenerationError("length");
     }
-    if (!generated.trim()) throw new Error("AI returned no answer");
+    if (!generated.trim()) throw new GenerationError("empty");
   } catch (error) {
     signal?.throwIfAborted();
     limited = true;
     interrupted = Boolean(generated);
+    const message = error instanceof Error ? error.message : "";
+    const providerCode = /\b(?:30\d\d|50\d\d)\b/.exec(message)?.[0] ?? /\b(?:429|503)\b/.exec(message)?.[0];
+    limitedReason = error instanceof GenerationError ? error.reason : providerCode === "3036" ? "quota" : providerCode === "3040" ? "capacity" : "unavailable";
+    console.warn("mathsolver.ai_failure", { model: MODEL, reason: limitedReason, providerCode });
   }
   const answer: Answer = {
     answer: generated || fallbackAnswer(sources),
-    sources: publicSources, limited, interrupted,
+    sources: publicSources, limited, interrupted, ...(limitedReason ? { limitedReason } : {}),
     ...(attachment ? { attachmentText: attachmentContext.slice(0, 1800) } : {})
   };
   if (cacheKey && !limited) {
@@ -204,6 +213,10 @@ async function generateAnswer(question: string, attachment: Attachment | undefin
 }
 
 class ImageError extends Error {}
+class GenerationError extends Error {
+  readonly reason: FailureReason;
+  constructor(reason: FailureReason) { super(`AI response ${reason}`); this.reason = reason; }
+}
 
 async function readAttachment(attachment: Attachment | undefined, env: Env): Promise<string> {
   if (!attachment) return "";
@@ -276,7 +289,8 @@ function splitMarkdown(title: string, url: string, markdown: string): Chunk[] {
     const newline = part.indexOf("\n");
     const section = part.slice(0, newline).trim();
     const text = part.slice(newline + 1).trim();
-    return { title, section, text, url, heading: normalize(`${title} ${section}`), searchable: normalize(text) };
+    const hint = /^> Gợi ý bắt đầu: (.+)$/m.exec(text)?.[1].trim();
+    return { title, section, text, hint, url, heading: normalize(`${title} ${section}`), searchable: normalize(text) };
   }).filter(chunk => chunk.text.length > 40);
 }
 
@@ -298,13 +312,16 @@ function retrieve(question: string, chunks: Chunk[]): Chunk[] {
     phrase: term.includes(" "),
     weight: Math.log(1 + chunks.length / (1 + chunks.filter(chunk => contains(chunk.heading, term) || contains(chunk.searchable, term)).length))
   }));
+  const asksForMethod = /\b(?:lam sao|lam the nao|cach)\b/.test(query) ||
+    (!/\b(?:la gi|y nghia|ban chat|tai sao|vi sao|giai thich)\b/.test(query) && /\b(?:tinh|tim|giai)\b/.test(query));
   return chunks.map(chunk => {
     const title = normalize(chunk.title);
-    const score = weightedTerms.reduce((sum, { term, phrase, weight }) => sum + weight * (
+    let score = weightedTerms.reduce((sum, { term, phrase, weight }) => sum + weight * (
       (contains(title, term) ? phrase ? 8 : 3 : 0) +
       (contains(chunk.heading, term) ? phrase ? 12 : 5 : 0) +
       (contains(chunk.searchable, term) ? phrase ? 2 : 1 : 0)
     ), 0);
+    if (asksForMethod && /^(?:cach|quy tac|phuong phap|cac buoc|quy trinh)\b/.test(normalize(chunk.section)) && weightedTerms.some(({ term, phrase }) => phrase && contains(title, term))) score += 40;
     return { chunk, score };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).map(item => item.chunk);
 }
@@ -316,6 +333,7 @@ function normalize(value: string): string {
 const stopWords = new Set("la va cua co cho trong mot nhung voi nhu nao tai sao hay ve duoc thi khi gi de tu den".split(" "));
 
 function fallbackAnswer(sources: Chunk[]): string {
+  if (sources[0]?.hint) return `${sources[0].hint}\n\nĐọc thêm mục **${sources[0].section}** trong **${sources[0].title}** ở nguồn [1].`;
   if (sources[0])
     return `Mình chưa thể tạo gợi ý riêng lúc này. Bạn có thể bắt đầu với mục **${sources[0].section}** trong tài liệu **${sources[0].title}** ở nguồn bên dưới.\n\nHãy tìm định nghĩa hoặc công thức phù hợp với dữ kiện của bài, rồi thử viết bước đầu tiên. Bạn đang vướng ở việc chọn công thức hay áp dụng công thức?`;
   return "Tệp đã được đọc nhưng mình chưa thể tạo gợi ý lúc này. Bạn hãy nêu phần đang vướng hoặc gửi bước đầu tiên đã thử để mình cùng hướng dẫn khi kết nối hoạt động trở lại.";

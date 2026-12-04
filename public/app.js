@@ -478,13 +478,21 @@ form.addEventListener("submit", async event => {
     if (finalResult.interrupted) {
       reply.note.textContent = "Phản hồi chưa hoàn tất do kết nối AI bị gián đoạn. Bạn có thể gửi lại câu hỏi.";
       reply.note.hidden = false;
-    } else if (!finalResult.limited) {
+    } else {
+      if (finalResult.limited) {
+        reply.note.textContent = finalResult.limitedReason === "quota"
+          ? "AI đã hết lượt phục vụ · Bạn vẫn có thể học theo gợi ý từ tài liệu."
+          : finalResult.limitedReason === "capacity"
+            ? "AI đang bận · Mình dùng gợi ý từ tài liệu để bạn tiếp tục."
+            : "Gợi ý từ tài liệu · AI đang tạm gián đoạn.";
+        reply.note.hidden = false;
+      }
       const attachmentText = typeof finalResult.attachmentText === "string" ? finalResult.attachmentText : attachment?.kind === "text" ? attachment.content : "";
       const userContent = attachmentText ? `${question}\nĐề bài từ tệp: ${attachmentText.slice(0, 1800)}`.trim() : displayQuestion;
       history.push({ role: "user", content: userContent }, { role: "assistant", content: answer });
       if (history.length > 6) history.splice(0, history.length - 6);
     }
-    if (activeRequest === controller) chatStatus.textContent = finalResult.interrupted ? "Phản hồi bị gián đoạn" : "Đã trả lời · Bạn có thể hỏi tiếp";
+    if (activeRequest === controller) chatStatus.textContent = finalResult.interrupted ? "Phản hồi bị gián đoạn" : finalResult.limited ? "Đang dùng gợi ý từ tài liệu" : "Đã trả lời · Bạn có thể hỏi tiếp";
   } catch (error) {
     const stopped = controller.signal.aborted;
     reply.note.textContent = stopped ? "Đã dừng phản hồi."
@@ -508,7 +516,8 @@ form.addEventListener("submit", async event => {
 
 function resizeInput() {
   input.style.height = "auto";
-  input.style.height = `${Math.min(Math.max(input.scrollHeight, 34), 96)}px`;
+  const style = window.getComputedStyle(input);
+  input.style.height = `${Math.min(Math.max(input.scrollHeight, parseFloat(style.minHeight)), parseFloat(style.maxHeight))}px`;
 }
 
 input.addEventListener("input", resizeInput);
