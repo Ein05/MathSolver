@@ -1,6 +1,15 @@
 import { readEvents } from "../public/stream.js";
 import { readerHash } from "../public/reader.js";
 import { createReleaseLibrary } from "./release-library.ts";
+import {
+  assignChunkIds,
+  buildRagIndex,
+  resetRagIndexCache,
+  retrieveRagScored,
+  type RetrievalHit,
+  type RetrievalMode,
+  type RetrievalResult
+} from "./rag-retrieval.ts";
 
 interface Env {
   ASSETS: { fetch(request: Request | string): Promise<Response> };
@@ -61,6 +70,13 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/documents" || url.pathname.startsWith("/api/documents/")) return releaseLibrary.fetch(request);
     if (url.pathname === "/api/ask" && request.method === "POST") return answer(request, env);
+    if (url.pathname === "/api/retrieve" && request.method === "POST") return handleRetrieve(request, env);
+    if (url.pathname === "/api/rag/index" && request.method === "POST") {
+      if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1" && url.hostname !== "[::1]" && url.hostname !== "::1") {
+        return json({ error: "Endpoint này chỉ chạy ở môi trường local." }, 403);
+      }
+      return handleBuildRagIndex(env);
+    }
     if (url.pathname.startsWith("/api/")) return json({ error: "Không tìm thấy API." }, 404);
     if (url.pathname.startsWith("/knowledge/") && url.pathname.endsWith(".md")) {
       if ((request.method === "GET" || request.method === "HEAD") && documentPaths.has(url.pathname) && request.headers.get("Sec-Fetch-Mode") === "navigate") {
@@ -77,8 +93,10 @@ export default {
 
 async function answer(request: Request, env: Env): Promise<Response> {
   try {
-    const body = (await request.json()) as { question?: unknown; attachment?: unknown; history?: unknown };
+    const body = (await request.json()) as { question?: unknown; attachment?: unknown; history?: unknown; mode?: unknown };
     const question = typeof body.question === "string" ? body.question.trim() : "";
+    const mode = parseMode(body.mode);
+    if (!mode) return json({ error: "Tham số mode chỉ chấp nhận 'keyword' hoặc 'rag'." }, 400);
     const parsedAttachment = parseAttachment(body.attachment);
     if (parsedAttachment.error) return json({ error: parsedAttachment.error }, 400);
     const attachment = parsedAttachment.attachment;
@@ -87,9 +105,9 @@ async function answer(request: Request, env: Env): Promise<Response> {
     const history = parseHistory(body.history);
     if (!history) return json({ error: "Lịch sử hội thoại không hợp lệ hoặc quá dài." }, 400);
     if (request.headers.get("Accept")?.includes("text/event-stream")) {
-      return streamAnswer(question, attachment, history, env);
+      return streamAnswer(question, attachment, history, env, mode);
     }
-    return json(await generateAnswer(question, attachment, history, env));
+    return json(await generateAnswer(question, attachment, history, env, mode));
   } catch (error) {
     console.error(error);
     if (error instanceof ImageError) return json({ error: error.message }, 503);
@@ -97,7 +115,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
   }
 }
 
-function streamAnswer(question: string, attachment: Attachment | undefined, history: Message[], env: Env): Response {
+function streamAnswer(question: string, attachment: Attachment | undefined, history: Message[], env: Env, mode: RetrievalMode = "keyword"): Response {
   const abort = new AbortController();
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -107,7 +125,7 @@ function streamAnswer(question: string, attachment: Attachment | undefined, hist
       };
       void (async () => {
         try {
-          const result = await generateAnswer(question, attachment, history, env, emit, abort.signal);
+          const result = await generateAnswer(question, attachment, history, env, mode, emit, abort.signal);
           emit("done", result);
         } catch (error) {
           if (!abort.signal.aborted) emit("error", { error: error instanceof ImageError ? error.message : "Kết nối bị gián đoạn. Bạn có thể thử gửi lại." });
@@ -121,8 +139,8 @@ function streamAnswer(question: string, attachment: Attachment | undefined, hist
   return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" } });
 }
 
-async function generateAnswer(question: string, attachment: Attachment | undefined, history: Message[], env: Env, emit?: Emit, signal?: AbortSignal): Promise<Answer> {
-  const cacheKey = !attachment && !history.length ? question : undefined;
+async function generateAnswer(question: string, attachment: Attachment | undefined, history: Message[], env: Env, mode: RetrievalMode = "keyword", emit?: Emit, signal?: AbortSignal): Promise<Answer> {
+  const cacheKey = !attachment && !history.length ? `${mode}:${question}` : undefined;
   if (cacheKey && answerCache.has(cacheKey)) return answerCache.get(cacheKey)!;
   emit?.("status", { text: attachment?.kind === "image" ? "Đang đọc ảnh đề bài…" : "Đang tìm tài liệu…" });
   const [chunks, attachmentContext] = await Promise.all([
@@ -130,17 +148,11 @@ async function generateAnswer(question: string, attachment: Attachment | undefin
     readAttachment(attachment, env)
   ]);
   signal?.throwIfAborted();
-  const previousQuestions = history.filter(message => message.role === "user").map(message => message.content).join("\n");
-  const normalizedQuestion = normalize(question);
-  const startsNewProblem = /\b(?:bai moi|cau hoi moi|cau khac|chu de khac|chuyen sang)\b/.test(normalizedQuestion);
-  const namesTopic = documents.some(([, title]) => normalizedQuestion.includes(normalize(title)));
-  const asksForMoreHelp = /chua hieu|khong hieu|van.*(?:ket|tac|khong lam)|goi y (?:them|tiep)|huong dan (?:them|tiep)|buoc (?:nay|do|truoc)/.test(normalizedQuestion);
-  const retrievalQuery = `${question}\n${attachmentContext.slice(0, 5000)}`.trim();
-  let sources = retrieve(retrievalQuery, chunks).slice(0, 4);
-  // Keep the original problem through repeated "vẫn chưa hiểu" follow-ups.
-  if (previousQuestions && !attachment && !startsNewProblem && (asksForMoreHelp || (!namesTopic && normalizedQuestion.split(" ").length < 8))) {
-    sources = retrieve(`${retrievalQuery}\n${previousQuestions}`, chunks).slice(0, 4);
-  }
+  const retrievalQuery = buildRetrievalQuery(question, attachmentContext, attachment, history);
+  const sources = mode === "rag"
+    ? (await retrieveRagScored(retrievalQuery, chunks, env, 4)).chunks
+    : retrieveKeywordScored(retrievalQuery, chunks, 4).chunks;
+  signal?.throwIfAborted();
   const publicSources = sources.map(({ title, section, url }) => ({ title, section, url }));
   emit?.("sources", publicSources);
   if (!sources.length && !attachmentContext) return {
@@ -238,6 +250,12 @@ async function readAttachment(attachment: Attachment | undefined, env: Env): Pro
   }
 }
 
+function parseMode(value: unknown): RetrievalMode | undefined {
+  if (value == null) return "keyword";
+  if (value === "keyword" || value === "rag") return value;
+  return undefined;
+}
+
 function parseHistory(value: unknown): Message[] | undefined {
   if (value == null) return [];
   if (!Array.isArray(value) || value.length > 6) return undefined;
@@ -297,7 +315,26 @@ function splitMarkdown(title: string, url: string, markdown: string): Chunk[] {
   }).filter(chunk => chunk.text.length > 40);
 }
 
+function buildRetrievalQuery(question: string, attachmentContext: string, attachment: Attachment | undefined, history: Message[]): string {
+  const previousQuestions = history.filter(message => message.role === "user").map(message => message.content).join("\n");
+  const normalizedQuestion = normalize(question);
+  const startsNewProblem = /\b(?:bai moi|cau hoi moi|cau khac|chu de khac|chuyen sang)\b/.test(normalizedQuestion);
+  const namesTopic = documents.some(([, title]) => normalizedQuestion.includes(normalize(title)));
+  const asksForMoreHelp = /chua hieu|khong hieu|van.*(?:ket|tac|khong lam)|goi y (?:them|tiep)|huong dan (?:them|tiep)|buoc (?:nay|do|truoc)/.test(normalizedQuestion);
+  const baseQuery = `${question}\n${attachmentContext.slice(0, 5000)}`.trim();
+  // Keep the original problem through repeated "vẫn chưa hiểu" follow-ups.
+  if (previousQuestions && !attachment && !startsNewProblem && (asksForMoreHelp || (!namesTopic && normalizedQuestion.split(" ").length < 8))) {
+    return `${baseQuery}\n${previousQuestions}`;
+  }
+  return baseQuery;
+}
+
 function retrieve(question: string, chunks: Chunk[]): Chunk[] {
+  return retrieveKeywordScored(question, chunks, chunks.length).chunks;
+}
+
+function retrieveKeywordScored(question: string, chunks: Chunk[], topK = 4): { hits: RetrievalHit[]; chunks: Chunk[]; latencyMs: number } {
+  const start = performance.now();
   const query = normalize(question);
   const words = query.split(" ");
   const meaningful = (word: string) => word.length > 1 && !stopWords.has(word);
@@ -317,7 +354,8 @@ function retrieve(question: string, chunks: Chunk[]): Chunk[] {
   }));
   const asksForMethod = /\b(?:lam sao|lam the nao|cach)\b/.test(query) ||
     (!/\b(?:la gi|y nghia|ban chat|tai sao|vi sao|giai thich)\b/.test(query) && /\b(?:tinh|tim|giai)\b/.test(query));
-  return chunks.map(chunk => {
+
+  const scored = assignChunkIds(chunks).map(({ id, chunk }) => {
     const title = normalize(chunk.title);
     let score = weightedTerms.reduce((sum, { term, phrase, weight }) => sum + weight * (
       (contains(title, term) ? phrase ? 8 : 3 : 0) +
@@ -325,8 +363,65 @@ function retrieve(question: string, chunks: Chunk[]): Chunk[] {
       (contains(chunk.searchable, term) ? phrase ? 2 : 1 : 0)
     ), 0);
     if (asksForMethod && /^(?:cach|quy tac|phuong phap|cac buoc|quy trinh)\b/.test(normalize(chunk.section)) && weightedTerms.some(({ term, phrase }) => phrase && contains(title, term))) score += 40;
-    return { chunk, score };
-  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).map(item => item.chunk);
+    return { id, chunk, score };
+  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, Math.max(1, topK));
+
+  const latencyMs = Math.round((performance.now() - start) * 100) / 100;
+  const hits: RetrievalHit[] = scored.map((entry, idx) => ({
+    rank: idx + 1,
+    id: entry.id,
+    title: entry.chunk.title,
+    section: entry.chunk.section,
+    url: entry.chunk.url,
+    score: Math.round(entry.score * 10000) / 10000,
+    text: entry.chunk.text
+  }));
+  return { hits, chunks: scored.map(entry => entry.chunk), latencyMs };
+}
+
+async function handleRetrieve(request: Request, env: Env): Promise<Response> {
+  try {
+    const body = (await request.json()) as { question?: unknown; mode?: unknown; topK?: unknown; history?: unknown };
+    const question = typeof body.question === "string" ? body.question.trim() : "";
+    if (!question) return json({ error: "Hãy nhập câu hỏi cần truy xuất." }, 400);
+    if (question.length > 1000) return json({ error: "Câu hỏi tối đa 1.000 ký tự." }, 400);
+    const mode = parseMode(body.mode);
+    if (!mode) return json({ error: "Tham số mode chỉ chấp nhận 'keyword' hoặc 'rag'." }, 400);
+    const rawTopK = body.topK === undefined ? 4 : body.topK;
+    if (typeof rawTopK !== "number" || !Number.isInteger(rawTopK) || rawTopK < 1 || rawTopK > 20) {
+      return json({ error: "topK phải là số nguyên từ 1 đến 20." }, 400);
+    }
+    const topK = rawTopK;
+    const history = parseHistory(body.history);
+    if (!history) return json({ error: "Lịch sử hội thoại không hợp lệ hoặc quá dài." }, 400);
+
+    const chunks = await (knowledge ??= loadKnowledge(env).catch(error => { knowledge = undefined; throw error; }));
+    const query = buildRetrievalQuery(question, "", undefined, history);
+
+    if (mode === "rag") {
+      const result = await retrieveRagScored(query, chunks, env, topK);
+      const payload: RetrievalResult = { mode: "rag", query, topK, latencyMs: result.latencyMs, embedLatencyMs: result.embedLatencyMs, hits: result.hits };
+      return json(payload);
+    }
+    const result = retrieveKeywordScored(query, chunks, topK);
+    const payload: RetrievalResult = { mode: "keyword", query, topK, latencyMs: result.latencyMs, hits: result.hits };
+    return json(payload);
+  } catch (error) {
+    console.error(error);
+    return json({ error: error instanceof Error ? error.message : "Lỗi truy xuất." }, 503);
+  }
+}
+
+async function handleBuildRagIndex(env: Env): Promise<Response> {
+  try {
+    const chunks = await (knowledge ??= loadKnowledge(env).catch(error => { knowledge = undefined; throw error; }));
+    const index = await buildRagIndex(chunks, env);
+    resetRagIndexCache();
+    return json(index);
+  } catch (error) {
+    console.error(error);
+    return json({ error: error instanceof Error ? error.message : "Không thể tạo index RAG." }, 500);
+  }
 }
 
 function normalize(value: string): string {
